@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>א.ש. ניהול עבודות</title>
+<link rel="icon" type="image/png" sizes="32x32" href="web/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="web/apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="א.ש. עבודות">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header class="top pad"><div class="wrap">
+  <span class="bsd">בס"ד</span><div class="brand"><span id="hdrill"></span><div><img class="wm" src="brand/header_wordmark_web.jpg" alt="א.ש. פרוייקטים וגמר"><b id="bizName" class="vh">א.ש. פרויקטים וגמרים</b><small id="bizSub">צוריאל · 053-7345903</small></div></div>
+  <div class="kpis">
+    <div class="kpi"><span>הצעות פתוחות</span><b class="num" id="k1">0</b></div>
+    <div class="kpi"><span>עבודות מאושרות</span><b class="num" id="k2">0</b></div>
+    <div class="kpi"><span>יתרה לגבייה</span><b class="num" id="k3">₪0</b></div>
+  </div>
+</div></header>
+
+<main class="pad"><div class="wrap" id="view"><p class="note">טוען…</p></div></main>
+<div id="bar"></div>
+
+<nav class="tabs"><div class="wrap">
+  <button data-go="list"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>עבודות</span></button>
+  <button data-go="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>הצעה חדשה</span></button>
+  <button data-go="prices"><svg viewBox="0 0 24 24"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg><span>מחירון</span></button>
+  <button data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>פרטי העסק</span></button>
+</div></nav>
+
+<script src="app.js?v=1"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>

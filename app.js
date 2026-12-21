@@ -1,0 +1,227 @@
+{
+const CATS=['מסגרות','נגרות','גבס','בנייה קלה','אינסטלציה','ביוב','חשמל','תיקונים כלליים'];
+const P=(cat,name,unit,price)=>({id:Math.random().toString(36).slice(2,9),cat,name,unit,price});
+const DEFAULT_PRICES=[
+P('מסגרות','סורג לחלון','מ"ר',650),P('מסגרות','מעקה ברזל','מ"א',750),P('מסגרות','שער כניסה מברזל','יח\'',3500),P('מסגרות','פרגולת ברזל','מ"ר',900),P('מסגרות','ריתוך ותיקון במקום','קריאה',450),
+P('נגרות','ארון קיר (חזית)','מ"ר',1800),P('נגרות','דלת פנים כולל התקנה','יח\'',1400),P('נגרות','פרגולת עץ','מ"ר',750),P('נגרות','מדפים / משטח עץ','מ"א',250),P('נגרות','כיוון ותיקון דלתות','קריאה',300),
+P('גבס','הנמכת תקרה בגבס','מ"ר',350),P('גבס','קיר / מחיצת גבס','מ"ר',300),P('גבס','סינר / קרניז תאורה','מ"א',250),P('גבס','נישה בגבס','יח\'',600),P('גבס','צבע','מ"ר',45),
+P('בנייה קלה','קיר בלוקים','מ"ר',300),P('בנייה קלה','טיח','מ"ר',90),P('בנייה קלה','ריצוף (עבודה)','מ"ר',160),P('בנייה קלה','חיפוי קירות (עבודה)','מ"ר',180),P('בנייה קלה','הריסה ופינוי פסולת','קוב',450),
+P('אינסטלציה','נקודת מים חדשה','נקודה',650),P('אינסטלציה','החלפת צנרת מים','מ"א',220),P('אינסטלציה','החלפת ברז / סוללה','יח\'',250),P('אינסטלציה','התקנת אסלה תלויה','יח\'',1200),P('אינסטלציה','החלפת דוד שמש','יח\'',1500),P('אינסטלציה','איתור ותיקון נזילה','קריאה',450),
+P('ביוב','פתיחת סתימה','קריאה',350),P('ביוב','צנרת ביוב חדשה','מ"א',280),P('ביוב','החלפת קו ביוב','מ"א',350),P('ביוב','תא ביקורת (שוחה)','יח\'',1800),P('ביוב','החלפת סיפון','יח\'',200),P('ביוב','צילום קו ביוב','קריאה',650),
+P('חשמל','נקודת חשמל','נקודה',220),P('חשמל','נקודת תאורה','נקודה',200),P('חשמל','התקנת גוף תאורה','יח\'',150),P('חשמל','קו הזנה למזגן','יח\'',650),P('חשמל','החלפת לוח חשמל','יח\'',3500),
+P('תיקונים כלליים','שעת עבודה','שעה',180),P('תיקונים כלליים','ביקור / קריאת שירות','קריאה',250),P('תיקונים כלליים','תליית טלוויזיה / מדפים','יח\'',300),P('תיקונים כלליים','איטום סיליקון','מ"א',40)];
+const DEFAULT_CFG={biz:{name:'א.ש. פרויקטים וגמרים',owner:'צוריאל',phone:'053-7345903',email:'zurialyamin@gmail.com',taxId:'',address:''},vatRate:18,exempt:false,
+ terms:'מחירים ותוקף\nהמחירים בש"ח וכוללים חומר ועבודה, אלא אם צוין אחרת. ההצעה בתוקף ל-30 יום.\nחומרים או עבודות שאינם מפורטים בהצעה, וכן שינויים ותוספות לבקשת הלקוח, יתומחרו בנפרד ובאישור מראש.\n\nתנאי תשלום\n30% מקדמה בחתימה על ההצעה, 40% באמצע העבודה, 30% בסיום ובמסירה.\nבעלות על חומרים שסופקו עוברת ללקוח רק לאחר תשלום מלא.\n\nאחריות\nאחריות לעבודה לשנה ממועד המסירה; לאיטום ולמבנים (פרגולות, מסגרות, בנייה קלה) שנתיים. על מוצרים וחומרים חלה אחריות היצרן.\nהאחריות מתבטלת לגבי כל חלק שבו בוצע שינוי, תיקון, פירוק או תוספת על ידי הלקוח או גורם אחר, ובכלל זה:\n- שינוי או חיבור למערכות מים, ביוב או חשמל שהותקנו.\n- קידוח, חיתוך או חדירה לקירות, לתקרות, לגגות או לאיטום, לרבות התקנת מזגן, דוד, אנטנה או פאנל סולארי.\n- הוספת משקל או עומס על מבנה, פרגולה או תקרת גבס מעבר למה שתוכנן.\n- נזק משימוש לא סביר, מחוסר תחזוקה, מרטיבות שמקורה אינו בעבודה שבוצעה, או מכוח עליון.\nהאחריות אינה חלה על ליקויים קיימים במבנה שלא נכללו בעבודה.\nעבודות חשמל יבוצעו בידי חשמלאי מוסמך.',prices:DEFAULT_PRICES};
+const DEF_TERMS=DEFAULT_CFG.terms;
+const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
+{const hd=document.getElementById('hdrill');if(hd)hd.remove();}
+const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
+const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
+
+let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
+const norm=t=>String(t||'').replace(/["'״׳\-\/()]/g,' ').replace(/\s+/g,' ').trim();
+const findPrices=q=>{const w=norm(q).split(' ').filter(Boolean);return cfg.prices.filter(p=>{const h=norm(p.name+' '+p.cat);return w.every(x=>h.includes(x))})};
+const pickRows=(list,showCat)=>list.map(p=>`<button class="pick" data-add="${esc(p.id)}"><b>${esc(p.name)}${showCat?` <small style="color:var(--mute);font-weight:400">· ${esc(p.cat)}</small>`:''}</b><span>${ils(p.price)} / ${esc(p.unit)}</span></button>`).join('');
+const priceRows=(list,showCat)=>list.map(p=>`<div class="pr"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button>${showCat?`<small class="note" style="grid-column:1/-1;margin-top:-4px">${esc(p.cat)}</small>`:''}</div>`).join('');
+const catButtons=(attr)=>`<div class="catlist">${CATS.map(c=>`<button class="catbtn" ${attr}="${c}">${c}<span>${cfg.prices.filter(p=>p.cat===c).length} עבודות ←</span></button>`).join('')}</div>`;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const ils=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
+const ils2=n=>'₪'+(Math.round((n||0)*100)/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const toast=t=>{const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
+function calc(q){const sub=q.items.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);const disc=Math.min(+q.discount||0,sub);const net=sub-disc;const vat=cfg.exempt?0:net*(+cfg.vatRate||0)/100;const paid=(q.payments||[]).reduce((s,p)=>s+(+p.amount||0),0);return{sub,disc,net,vat,total:net+vat,paid,bal:net+vat-paid}}
+
+/* storage: db when available, otherwise this browser only */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+async function saveCfg(){if(db){try{await db.doc('cfg/main').set(JSON.parse(JSON.stringify(cfg)))}catch(e){toast('השמירה נכשלה')}}else LS.set('as_cfg',cfg)}
+async function saveQuote(q){q.updated=Date.now();const i=quotes.findIndex(x=>x.id===q.id);if(i<0)quotes.push(q);else quotes[i]=q;
+ if(db){try{await db.collection('quotes').doc(q.id).set(JSON.parse(JSON.stringify(q)))}catch(e){toast(e.code==='quota_exceeded'?'האחסון מלא':'השמירה נכשלה')}}else LS.set('as_quotes',quotes);renderHead()}
+async function delQuote(q){quotes=quotes.filter(x=>x.id!==q.id);if(db){try{await db.collection('quotes').doc(q.id).delete()}catch(e){}}else LS.set('as_quotes',quotes)}
+
+function newQuote(){const no=Math.max(1000,...quotes.map(q=>q.no||0))+1;return{id:'q'+Date.now().toString(36),no,date:today(),client:{name:'',phone:'',email:'',address:''},title:'',items:[],discount:0,notes:'',status:'draft',payments:[],signature:null}}
+
+function renderHead(){const b=cfg.biz;$('#bizName').textContent=b.name||'העסק שלי';$('#bizSub').textContent=[b.owner,b.phone].filter(Boolean).join(' · ');
+ $('#k1').textContent=quotes.filter(q=>q.status==='draft'||q.status==='sent').length;
+ const acc=quotes.filter(q=>['ok','work','done'].includes(q.status));$('#k2').textContent=acc.length;
+ $('#k3').textContent=ils(acc.reduce((s,q)=>s+Math.max(0,calc(q).bal),0));
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(view==='edit'&&b.dataset.go==='new'&&cur&&!quotes.some(x=>x.id===cur.id))))}
+
+function go(v,q){view=v;if(q!==undefined)cur=q;$('#bar').innerHTML='';render();window.scrollTo(0,0)}
+
+function render(){renderHead();const V=$('#view');
+ if(view==='list')V.innerHTML=listView();
+ else if(view==='edit')V.innerHTML=editView();
+ else if(view==='doc')V.innerHTML=docView();
+ else if(view==='prices')V.innerHTML=pricesView();
+ else if(view==='settings')V.innerHTML=settingsView();
+ if(view==='edit')renderBar()}
+
+let filt='all';
+function listView(){
+ const F={all:'הכול',open:'הצעות',acc:'הזמנות עבודה',done:'הושלמו'};
+ const inF=q=>filt==='all'||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&q.status==='done');
+ const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
+ return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div>
+ <div class="chips" style="margin:14px 0 10px">${Object.entries(F).map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
+ <div class="qlist">${qs.map(q=>{const c=calc(q),s=STATUS[q.status]||STATUS.draft;return`<button class="q" data-open="${esc(q.id)}"><b>${esc(q.client.name||'לקוח ללא שם')}</b><span class="amt">${ils(c.total)}</span><span class="meta">#${q.no} · ${esc(q.title||q.client.address||'')} · ${fdate(q.date)}</span><span class="st ${s[1]}">${s[0]}</span>${['ok','work','done'].includes(q.status)&&c.bal>0.5?`<span class="meta" style="grid-column:1/-1">נותר לגבייה ${ils(c.bal)}</span>`:''}</button>`}).join('')||'<p class="note">אין עבודות בסינון הזה.</p>'}</div>`}
+
+function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
+ return`<div class="row" style="justify-content:space-between"><h1 style="margin:0">${isNew?'הצעה חדשה':'עריכת הצעה'} <span style="color:var(--mute);font-size:.6em">#${q.no}</span></h1>${isNew?'':`<button class="btn sm ghost" data-act="view">לתצוגת ההצעה</button>`}</div>
+ <h2>הלקוח</h2>
+ <div class="grid2"><label class="f">שם הלקוח<input id="c_name" value="${esc(q.client.name)}" autocomplete="off"></label><label class="f">טלפון<input id="c_phone" type="tel" inputmode="tel" value="${esc(q.client.phone)}"></label><label class="f">אימייל של הלקוח<input id="c_email" type="email" inputmode="email" value="${esc(q.client.email||'')}"></label>
+ <label class="f">כתובת העבודה<input id="c_addr" value="${esc(q.client.address)}"></label><label class="f">נושא העבודה<input id="q_title" value="${esc(q.title)}" placeholder="למשל: שיפוץ אמבטיה"></label>
+ <label class="f">תאריך<input id="q_date" type="date" value="${esc(q.date)}"></label></div>
+ <h2>פירוט העבודה</h2>
+ <div class="items" id="items">${q.items.map((it,i)=>`<div class="it"><label class="nm"><small>תיאור</small><input data-i="${i}" data-k="name" value="${esc(it.name)}"></label>
+ <label><small>כמות</small><input data-i="${i}" data-k="qty" type="number" inputmode="decimal" step="any" value="${esc(it.qty)}"></label>
+ <label><small>יחידה</small><input data-i="${i}" data-k="unit" value="${esc(it.unit)}"></label>
+ <label><small>מחיר ליח'</small><input data-i="${i}" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(it.price)}"></label>
+ <div><span class="lt" id="lt${i}">${ils((+it.qty||0)*(+it.price||0))}</span><br><button class="x" data-del="${i}">הסר</button></div></div>`).join('')||'<p class="note">עדיין אין שורות. הוסף מהמחירון או שורה חופשית.</p>'}</div>
+ <div class="row" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
+ <h2>הנחה והערות</h2>
+ <div class="grid2"><label class="f">הנחה בש"ח (לפני מע"מ)<input id="q_disc" type="number" inputmode="decimal" value="${esc(q.discount||'')}"></label></div>
+ <label class="f">הערות ללקוח<textarea id="q_notes" rows="3" placeholder="למשל: החומרים על חשבון הלקוח">${esc(q.notes)}</textarea></label>
+ ${isNew?'':`<div class="row" style="margin-top:8px"><button class="btn danger sm" data-act="delete">מחק הצעה</button></div>`}`}
+
+function renderBar(){const c=calc(cur);$('#bar').innerHTML=`<div class="totbar pad"><div class="wrap"><div><span style="font-size:13px;opacity:.8">סה"כ ${cfg.exempt?'':'כולל מע"מ'}</span><br><b class="num" id="tot">${ils(c.total)}</b></div><button class="btn" data-act="save">שמור והמשך</button></div></div>`}
+
+function readEdit(){const q=cur;const v=id=>$('#'+id)?.value??'';q.client.name=v('c_name').trim();q.client.phone=v('c_phone').trim();q.client.email=v('c_email').trim();q.client.address=v('c_addr').trim();q.title=v('q_title').trim();q.date=v('q_date')||today();q.discount=+v('q_disc')||0;q.notes=v('q_notes')}
+
+function docHTML(q){const b=cfg.biz,c=calc(q),signed=!!q.signature;
+ return`<div class="doc"><div style="text-align:left;font:700 12px Arial,sans-serif;padding:4px 8px 0">בס"ד</div><div class="dh"><div class="bn"><img src="logo.jpg" alt="${esc(b.name)}" style="height:56px;width:auto;display:block"></div><div style="text-align:left">${esc(b.owner)} ${esc(b.phone)}<br>${esc(b.email)}${b.taxId?`<br>${cfg.exempt?'עוסק פטור':'ע.מ.'} ${esc(b.taxId)}`:''}${b.address?`<br>${esc(b.address)}`:''}</div></div>
+ <div class="db"><h3>${signed?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no}</h3>
+ <div class="meta2"><div><b>לכבוד:</b> ${esc(q.client.name)}</div><div><b>תאריך:</b> ${fdate(q.date)}</div><div><b>כתובת:</b> ${esc(q.client.address)}</div><div><b>טלפון:</b> ${esc(q.client.phone)}</div>${q.title?`<div style="grid-column:1/-1"><b>הנדון:</b> ${esc(q.title)}</div>`:''}</div>
+ <div style="overflow-x:auto"><table><thead><tr><th>תיאור</th><th class="n">כמות</th><th class="n">מחיר</th><th class="n">סה"כ</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${esc(i.qty)} ${esc(i.unit)}</td><td class="n">${ils2(i.price)}</td><td class="n">${ils2((+i.qty||0)*(+i.price||0))}</td></tr>`).join('')}</tbody></table></div>
+ <div class="sum"><div><span>סכום ביניים</span><span>${ils2(c.sub)}</span></div>${c.disc?`<div><span>הנחה</span><span>-${ils2(c.disc)}</span></div>`:''}${cfg.exempt?'':`<div><span>מע"מ ${cfg.vatRate}%</span><span>${ils2(c.vat)}</span></div>`}<div class="g"><span>סה"כ לתשלום</span><span>${ils2(c.total)}</span></div></div>
+ ${q.notes?`<div class="terms"><b>הערות:</b>\n${esc(q.notes)}</div>`:''}<div class="terms"><b>תנאים:</b>\n${esc(cfg.terms)}</div>
+ <div class="sigbox"><div>${signed?`<img src="${esc(q.signature)}" alt="חתימת הלקוח">`:'<div class="sigline"></div>'}<div>חתימת הלקוח${signed?`: ${esc(q.signedName)} · ${esc(q.signedAt)}`:''}</div></div><div>${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת ${esc(b.name)}" style="height:110px;width:auto;border:0">`:'<div class="sigline" style="width:160px"></div><div>'+esc(b.owner)+', '+esc(b.name)+'</div>'}</div></div>
+ <p style="font-size:12px;color:#6b6b66;margin:14px 0 0">מסמך זה אינו חשבונית מס.</p></div></div>`}
+
+function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['ok','work','done'].includes(q.status);
+ return`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm ghost" data-go="list">→ חזרה</button><span class="st ${s[1]}" style="font-size:14px">${s[0]}</span></div>
+ <div class="row noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="sign">החתמת הלקוח</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
+ <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "הורדת קובץ", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
+ ${docHTML(q)}
+ <div class="noprint">
+ <h2>מצב העבודה</h2><div class="chips" style="flex-wrap:wrap">${Object.entries(STATUS).map(([k,v])=>`<button class="chip ${q.status===k?'on':''}" data-status="${k}">${v[0]}</button>`).join('')}</div>
+ ${acc?`<h2>תשלומים</h2><div class="bal"><div><span>סה"כ</span><b>${ils(c.total)}</b></div><div><span>שולם</span><b style="color:var(--ok)">${ils(c.paid)}</b></div><div><span>יתרה</span><b style="color:${c.bal>0.5?'var(--bad)':'var(--ok)'}">${ils(c.bal)}</b></div></div>
+ ${(q.payments||[]).map((p,i)=>`<div class="pay"><span>${fdate(p.date)} · ${esc(p.method)}</span><b>${ils(p.amount)}</b><button class="x" data-delpay="${i}">הסר</button></div>`).join('')}
+ <div class="card" style="margin-top:10px"><div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">סכום<input id="p_amt" type="number" inputmode="decimal"></label><label class="f">אמצעי<select id="p_m"><option>העברה</option><option>מזומן</option><option>צ'ק</option><option>ביט</option><option>אשראי</option></select></label><label class="f">תאריך<input id="p_d" type="date" value="${today()}"></label></div><button class="btn pri sm" data-act="pay">רשום תשלום</button></div>
+ <p class="note">על כל תשלום מוציאים קבלה / חשבונית מס בתוכנת החשבוניות שלך.</p>`:'<p class="note">אחרי שהלקוח חותם, ההצעה הופכת להזמנת עבודה ונפתח כאן מעקב תשלומים.</p>'}
+ ${q.signature?`<p style="margin-top:20px"><button class="x" data-act="unsign">בטל חתימה</button></p>`:''}</div>`}
+
+function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d}
+function waLink(q){const c=calc(q),b=cfg.biz;const lines=[`שלום ${q.client.name||''},`,`מצורפת ${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}:`,'',...q.items.map(i=>`• ${i.name}: ${i.qty} ${i.unit} × ${ils2(i.price)} = ${ils2((+i.qty||0)*(+i.price||0))}`),'',c.disc?`הנחה: ${ils2(c.disc)}`:'',cfg.exempt?'':`מע"מ ${cfg.vatRate}%: ${ils2(c.vat)}`,`סה"כ לתשלום: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור ההצעה אפשר להשיב "מאשר/ת" להודעה זו.',`${b.owner}, ${b.phone}`].filter((l,i,a)=>l!==''||a[i-1]!=='');
+ const ph=waPhone(q.client.phone);return`https://wa.me/${ph}?text=${encodeURIComponent(lines.join('\n'))}`}
+
+function mailLink(q){const c=calc(q),b=cfg.biz;const kind=q.signature?'הזמנת עבודה':'הצעת מחיר';const subj=`${kind} מס' ${q.no} מ${b.name}${q.title?' – '+q.title:''}`;
+ const lines=[`שלום ${q.client.name||''},`,'',`מצורפת ${kind} מס' ${q.no}${q.title?' עבור '+q.title:''}.`,'',...q.items.map((i,n)=>`${n+1}) ${i.name}: ${ils2((+i.qty||0)*(+i.price||0))}`),'',cfg.exempt?'':`סה"כ לפני מע"מ: ${ils2(c.net)}`,cfg.exempt?'':`מע"מ ${cfg.vatRate}%: ${ils2(c.vat)}`,`סה"כ לתשלום: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור, יש לחתום על ההצעה המצורפת ולהחזיר אליי, או להשיב למייל זה.','',`בברכה,`,`${b.owner}, ${b.name}`,b.phone].filter((l,i,a)=>l!==''||a[i-1]!=='');
+ return`mailto:${encodeURIComponent(q.client.email||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(lines.join('\n'))}`}
+
+function pricesView(){if(!cat)return`<h1>המחירון שלי</h1><input id="psearch" class="search" type="search" placeholder="חיפוש בכל המחירון, למשל: החלפת" autocomplete="off"><div id="psres">${catButtons('data-cat')}</div>`;const list=cfg.prices.filter(p=>p.cat===cat);
+ return`<button class="btn sm ghost back" data-cat="">→ כל התחומים</button><h1>${esc(cat)}</h1><button class="catbtn" style="background:#111;color:var(--y);margin-bottom:16px" data-act="quotecat">הצעת מחיר חדשה ב${esc(cat)}<span>+</span></button><p class="note" style="margin-top:-6px">מחירי בסיס כולל חומר ועבודה, לפני מע"מ (מה שמסומן "עבודה" הוא עבודה בלבד). אלה הערכות התחלתיות: עדכן לפי המחירים שלך, זה נשמר אוטומטית. בתוך כל הצעה אפשר לשנות מחיר לשורה.</p>
+ <div class="pr note" style="border-bottom:2px solid var(--ink);padding-bottom:4px"><span>עבודה</span><span>יחידה</span><span>מחיר ₪</span><span></span></div>
+ <div class="plist">${list.map(p=>`<div class="pr"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button></div>`).join('')}</div>
+ <button class="btn y" style="margin-top:12px" data-act="padd">+ עבודה חדשה ב${esc(cat)}</button>`}
+
+function settingsView(){const b=cfg.biz;
+ return`<h1>פרטי העסק</h1><p class="note" style="margin-top:-6px">מופיעים בראש כל הצעת מחיר.</p>
+ <div class="grid2"><label class="f">שם העסק<input data-b="name" value="${esc(b.name)}"></label><label class="f">שם<input data-b="owner" value="${esc(b.owner)}"></label>
+ <label class="f">טלפון<input data-b="phone" type="tel" value="${esc(b.phone)}"></label><label class="f">אימייל<input data-b="email" type="email" value="${esc(b.email)}"></label>
+ <label class="f">מספר עוסק<input data-b="taxId" inputmode="numeric" value="${esc(b.taxId)}" placeholder="יופיע בהצעה"></label><label class="f">כתובת העסק<input data-b="address" value="${esc(b.address)}"></label></div>
+ <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
+ <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
+ <h2>חותמת וחתימה להצעה</h2><div class="row">${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת" style="height:70px;background:#fff;border-radius:6px">`:'<span class="note">עדיין לא הועלתה חותמת</span>'}<label class="btn ghost sm">העלאת תמונה<input type="file" accept="image/*" id="s_stamp" hidden></label>${cfg.stamp?'<button class="x" data-act="stampdel">הסר</button>':''}</div>
+ <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,application/json" id="s_restore" hidden></label></div>`}
+
+/* picker sheet */
+function openPicker(start){let pc=start||null;const sh=document.createElement('div');sh.className='sheet';
+ const body=()=>{const q=(sh.querySelector('#ps')?.value||'').trim();if(q){const r=findPrices(q);return r.length?pickRows(r,true):'<p class="note">לא נמצא. אפשר להוסיף "שורה חופשית" בהצעה.</p>'}
+  return pc?'<button class="btn sm ghost back" data-pc="">→ כל התחומים</button>'+pickRows(cfg.prices.filter(p=>p.cat===pc)):catButtons('data-pc')};
+ const draw=()=>{const q=sh.querySelector('#ps')?.value||'';sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${pc?esc(pc):'הוספה מהמחירון'}</h2><button class="btn sm pri" data-close>סיום</button></div>
+ <input id="ps" class="search" type="search" placeholder="חיפוש עבודה, למשל: החלפת" value="${esc(q)}" autocomplete="off"><div id="pres">${body()}</div></div>`;
+  sh.querySelector('#ps').oninput=()=>{sh.querySelector('#pres').innerHTML=body()}};
+ draw();document.body.appendChild(sh);
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-pc],[data-add],[data-close]');if(e.target===sh||t?.dataset.close!==undefined&&t){sh.remove();go('edit');return}if(!t)return;
+  if(t.dataset.pc!==undefined){pc=t.dataset.pc||null;const ps=sh.querySelector('#ps');if(ps)ps.value='';draw();sh.querySelector('.in').scrollTop=0}
+  if(t.dataset.add){const p=cfg.prices.find(x=>x.id===t.dataset.add);readEdit();cur.items.push({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat});t.classList.add('added');toast('נוסף: '+p.name)}})}
+
+/* signature */
+function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
+ sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${cur.no}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
+ <label class="f">שם החותם<input id="sg_name" value="${esc(cur.client.name)}"></label><canvas class="sig" id="sg"></canvas>
+ <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost sm" id="sg_clr">נקה</button><div class="row"><button class="btn ghost" data-close>ביטול</button><button class="btn y" id="sg_ok">אישור וחתימה</button></div></div></div>`;
+ document.body.appendChild(sh);const cv=$('#sg'),r=cv.getBoundingClientRect(),k=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*k;cv.height=r.height*k;const x=cv.getContext('2d');x.scale(k,k);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';
+ let drawing=false,inked=false;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
+ cv.onpointermove=e=>{if(!drawing)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();inked=true};
+ cv.onpointerup=cv.onpointercancel=()=>drawing=false;
+ $('#sg_clr').onclick=()=>{x.clearRect(0,0,cv.width,cv.height);inked=false};
+ sh.querySelector('[data-close]').onclick=()=>sh.remove();
+ $('#sg_ok').onclick=async()=>{if(!inked){toast('צריך לחתום במסגרת');return}const o=document.createElement('canvas');o.width=500;o.height=Math.round(500*cv.height/cv.width);const ox=o.getContext('2d');ox.drawImage(cv,0,0,o.width,o.height);
+  const d=new Date();cur.signature=o.toDataURL('image/png');cur.signedName=$('#sg_name').value.trim()||cur.client.name;cur.signedAt=fdate(today())+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  if(['draft','sent'].includes(cur.status))cur.status='ok';sh.remove();await saveQuote(cur);toast('נחתם! ההצעה הפכה להזמנת עבודה');go('doc')}}
+
+async function downloadFile(){const q=cur;let body=docHTML(q);for(const f of ['logo.jpg']){try{const bl=await(await fetch(f)).blob();const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});body=body.split('src="'+f+'"').join('src="'+d+'"')}catch(e){}}const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText)}catch(e){return[]}}).filter(t=>t.includes('.doc')).join('\n');
+ const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no}</title><style>body{margin:0;padding:16px;font:16px/1.5 Arial,sans-serif;direction:rtl;background:#fff}h3,b{font-family:Arial,sans-serif}${css}</style></head><body>${body}</body></html>`;
+ const name=`${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.html';
+ if(!dl){saveBlob(new Blob([html],{type:'text/html'}),name);toast('הקובץ ירד לתיקיית ההורדות');return}try{await dl.save({filename:name,data:new Blob([html],{type:'text/html'})});toast('הקובץ מוכן. אפשר לצרף אותו בוואטסאפ או במייל')}catch(e){if(e?.code!=='cancelled')toast('ההורדה לא הושלמה')}}
+
+function saveBlob(b,n){try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('ההורדה לא הושלמה')}}
+let pTimer=null;const savePricesSoon=()=>{clearTimeout(pTimer);pTimer=setTimeout(saveCfg,700)};
+
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
+ if(d.go){if(d.go==='new')go('edit',newQuote());else go(d.go);return}
+ if(d.open){go('doc',JSON.parse(JSON.stringify(quotes.find(q=>q.id===d.open))));return}
+ if(d.filt){filt=d.filt;render();return}
+ if(d.cat!==undefined){cat=d.cat||null;render();window.scrollTo(0,0);return}
+ if(d.del!==undefined){readEdit();cur.items.splice(+d.del,1);render();return}
+ if(d.pdel){cfg.prices=cfg.prices.filter(p=>p.id!==d.pdel);render();savePricesSoon();return}
+ if(d.status){cur.status=d.status;await saveQuote(cur);render();return}
+ if(d.delpay!==undefined){cur.payments.splice(+d.delpay,1);await saveQuote(cur);render();return}
+ const a=d.act;
+ if(a==='new')go('edit',newQuote());
+ if(a==='sample'){const q=newQuote();Object.assign(q,{title:'שיפוץ חדר רחצה',client:{name:'משפחת לוי (דוגמה)',phone:'050-0000000',address:'הרימון 12, מודיעין'},items:[{name:'הריסה ופינוי פסולת',unit:'קוב',qty:3,price:450},{name:'נקודת מים חדשה',unit:'נקודה',qty:3,price:650},{name:'התקנת אסלה תלויה',unit:"יח'",qty:1,price:1200},{name:'חיפוי קירות (עבודה)',unit:'מ"ר',qty:22,price:180},{name:'תקרת גבס',unit:'מ"ר',qty:5,price:240},{name:'נקודת תאורה',unit:'נקודה',qty:2,price:200}],discount:300,status:'sent'});await saveQuote(q);go('doc',JSON.parse(JSON.stringify(q)))}
+ if(a==='pick')openPicker();
+ if(a==='quotecat'){const c=cat;go('edit',newQuote());openPicker(c)}
+ if(a==='free'){readEdit();cur.items.push({name:'',unit:"יח'",qty:1,price:0});render();const ins=document.querySelectorAll('#items .nm input');ins[ins.length-1]?.focus()}
+ if(a==='save'){readEdit();if(!cur.client.name){toast('חסר שם לקוח');$('#c_name').focus();return}cur.items=cur.items.filter(i=>i.name||+i.price);await saveQuote(cur);toast('נשמר');go('doc')}
+ if(a==='view'){readEdit();go('doc')}
+ if(a==='edit')go('edit');
+ if(a==='delete'){if(t.dataset.sure){await delQuote(cur);toast('ההצעה נמחקה');go('list')}else{t.dataset.sure=1;t.textContent='לחץ שוב למחיקה'}}
+ if(a==='sign')openSign();
+ if(a==='unsign'){cur.signature=null;cur.signedName='';cur.signedAt='';if(cur.status==='ok')cur.status='sent';await saveQuote(cur);render()}
+ if(a==='file')downloadFile();
+ if(a==='backup'){const d=new Date();saveBlob(new Blob([JSON.stringify({app:'as-projects',v:1,cfg,quotes})],{type:'application/json'}),'גיבוי א.ש. '+today()+'.json');toast('הגיבוי ירד לתיקיית ההורדות')}
+ if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}
+ if(a==='pay'){const amt=+$('#p_amt').value;if(!amt){toast('הכנס סכום');return}cur.payments=cur.payments||[];cur.payments.push({amount:amt,method:$('#p_m').value,date:$('#p_d').value||today()});await saveQuote(cur);toast('התשלום נרשם');render()}
+ if(a==='padd'){cfg.prices.push(P(cat,'עבודה חדשה',"יח'",0));render();const ins=document.querySelectorAll('.pr input[data-pk=name]');ins[ins.length-1]?.select();savePricesSoon()}
+});
+document.addEventListener('click',e=>{const w=e.target.closest('#wa,#mail');if(w&&cur&&cur.status==='draft'){cur.status='sent';saveQuote(cur)}});
+
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.i!==undefined&&view==='edit'){const it=cur.items[+d.i];it[d.k]=['qty','price'].includes(d.k)?t.value:t.value;const el=$('#lt'+d.i);if(el)el.textContent=ils((+it.qty||0)*(+it.price||0));readEdit();$('#tot').textContent=ils(calc(cur).total)}
+ if(t.id==='q_disc'){readEdit();$('#tot').textContent=ils(calc(cur).total)}
+ if(t.id==='psearch'){const q=t.value.trim();const r=q?findPrices(q):null;$('#psres').innerHTML=!q?catButtons('data-cat'):r.length?`<div class="plist">${priceRows(r,true)}</div>`:'<p class="note">לא נמצא. אפשר להוסיף עבודה חדשה בתוך התחום המתאים.</p>';return}
+ if(d.pid){const p=cfg.prices.find(x=>x.id===d.pid);p[d.pk]=d.pk==='price'?(+t.value||0):t.value;savePricesSoon()}
+ if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
+ if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
+ if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
+document.addEventListener('change',e=>{if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
+ if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
+ if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!d.cfg||!Array.isArray(d.quotes))throw 0;cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),d.cfg);quotes=d.quotes;LS.set('as_cfg',cfg);LS.set('as_quotes',quotes);render();toast('הנתונים שוחזרו: '+quotes.length+' הצעות')}catch(x){toast('הקובץ לא תקין')}};fr.readAsText(e.target.files[0])}});
+
+function boot(){loaded=true;render()}
+cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
+let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+(async()=>{let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
+ if(!d){clearTimeout(fallback);if(!started){started=true;boot()}return}
+ db=d;let gotCfg=false,gotQ=false;const ready=()=>{if(gotCfg&&gotQ&&!started){started=true;clearTimeout(fallback);boot()}};
+ db.doc('cfg/main').onSnapshot(s=>{if(s.exists){cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),JSON.parse(JSON.stringify(s.data())))}gotCfg=true;ready();if(started&&!['edit','prices','settings'].includes(view))render();else renderHead()},()=>{gotCfg=true;ready()});
+ db.collection('quotes').onSnapshot(s=>{quotes=s.docs.map(x=>JSON.parse(JSON.stringify(x.data())));gotQ=true;ready();if(started&&view==='list')render();else renderHead()},()=>{gotQ=true;ready()});
+})();
+}
