@@ -135,7 +135,7 @@ function settingsView(){const b=cfg.biz;
  <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
  <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
  <h2>חותמת וחתימה להצעה</h2><div class="row">${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת" style="height:70px;background:#fff;border-radius:6px">`:'<span class="note">עדיין לא הועלתה חותמת</span>'}<label class="btn ghost sm">העלאת תמונה<input type="file" accept="image/*" id="s_stamp" hidden></label>${cfg.stamp?'<button class="x" data-act="stampdel">הסר</button>':''}</div>
- <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,application/json" id="s_restore" hidden></label></div>`}
+ <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,.txt,application/json,text/plain,*/*" id="s_restore" hidden></label></div>`}
 
 /* picker sheet */
 function openPicker(start){let pc=start||null;const sh=document.createElement('div');sh.className='sheet';
