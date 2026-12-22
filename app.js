@@ -10,13 +10,13 @@ P('אינסטלציה','נקודת מים חדשה','נקודה',650),P('אינ�
 P('ביוב','פתיחת סתימה','קריאה',350),P('ביוב','צנרת ביוב חדשה','מ"א',280),P('ביוב','החלפת קו ביוב','מ"א',350),P('ביוב','תא ביקורת (שוחה)','יח\'',1800),P('ביוב','החלפת סיפון','יח\'',200),P('ביוב','צילום קו ביוב','קריאה',650),
 P('חשמל','נקודת חשמל','נקודה',220),P('חשמל','נקודת תאורה','נקודה',200),P('חשמל','התקנת גוף תאורה','יח\'',150),P('חשמל','קו הזנה למזגן','יח\'',650),P('חשמל','החלפת לוח חשמל','יח\'',3500),
 P('תיקונים כלליים','שעת עבודה','שעה',180),P('תיקונים כלליים','ביקור / קריאת שירות','קריאה',250),P('תיקונים כלליים','תליית טלוויזיה / מדפים','יח\'',300),P('תיקונים כלליים','איטום סיליקון','מ"א',40)];
-const DEFAULT_CFG={biz:{name:'א.ש. פרויקטים וגמרים',owner:'צוריאל',phone:'053-7345903',email:'zurialyamin@gmail.com',taxId:'',address:''},vatRate:18,exempt:false,
+const DEFAULT_CFG={biz:{name:'א.ש. פרויקטים וגמרים',owner:'צוריאל',phone:'053-7345903',email:'',taxId:'',address:''},vatRate:18,exempt:false,
  terms:'מחירים ותוקף\nהמחירים בש"ח וכוללים חומר ועבודה, אלא אם צוין אחרת. ההצעה בתוקף ל-30 יום.\nחומרים או עבודות שאינם מפורטים בהצעה, וכן שינויים ותוספות לבקשת הלקוח, יתומחרו בנפרד ובאישור מראש.\n\nתנאי תשלום\n30% מקדמה בחתימה על ההצעה, 40% באמצע העבודה, 30% בסיום ובמסירה.\nבעלות על חומרים שסופקו עוברת ללקוח רק לאחר תשלום מלא.\n\nאחריות\nאחריות לעבודה לשנה ממועד המסירה; לאיטום ולמבנים (פרגולות, מסגרות, בנייה קלה) שנתיים. על מוצרים וחומרים חלה אחריות היצרן.\nהאחריות מתבטלת לגבי כל חלק שבו בוצע שינוי, תיקון, פירוק או תוספת על ידי הלקוח או גורם אחר, ובכלל זה:\n- שינוי או חיבור למערכות מים, ביוב או חשמל שהותקנו.\n- קידוח, חיתוך או חדירה לקירות, לתקרות, לגגות או לאיטום, לרבות התקנת מזגן, דוד, אנטנה או פאנל סולארי.\n- הוספת משקל או עומס על מבנה, פרגולה או תקרת גבס מעבר למה שתוכנן.\n- נזק משימוש לא סביר, מחוסר תחזוקה, מרטיבות שמקורה אינו בעבודה שבוצעה, או מכוח עליון.\nהאחריות אינה חלה על ליקויים קיימים במבנה שלא נכללו בעבודה.\nעבודות חשמל יבוצעו בידי חשמלאי מוסמך.',prices:DEFAULT_PRICES};
 const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='15';
+const APP_VER='16';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -79,7 +79,7 @@ function payHTML(){const y=payCfg();const L=[];if(y.bit)L.push(`<div><b>ביט /
 async function remoteSign(q){const c=calc(q),b=cfg.biz;const d={i:q.id,n:q.no,d:q.date,t:q.title,c:{n:q.client.name,a:q.client.address},it:q.items.map(i=>[i.name,+i.qty||1,i.unit]),tot:Math.round(c.total*100)/100,ex:!!cfg.exempt,no:q.notes||'',tm:cfg.terms,b:{n:b.name,o:b.owner,p:b.phone,e:b.email,x:b.taxId},y:payCfg()};
  const link=SITE+'sign.html#d='+await pack(d);const txt=`שלום ${q.client.name||''},\nמצורפת הצעת מחיר מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}.\nסה"כ: ${ils2(c.total)}${cfg.exempt?'':' כולל מע"מ'}.\n\nלצפייה בהצעה ולחתימה דיגיטלית:\n${link}\n\n${b.owner}, ${b.phone}`;
  if(q.status==='draft'){q.status='sent';await saveQuote(q)}
- location.href=`https://wa.me/${waPhone(q.client.phone)}?text=${encodeURIComponent(txt)}`}
+ location.href=waHref(waPhone(q.client.phone),txt)}
 function sigToPng(strokes){const c=document.createElement('canvas');c.width=600;c.height=200;const x=c.getContext('2d');x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';strokes.forEach(st=>{x.beginPath();for(let k=0;k<st.length;k+=2){k?x.lineTo(st[k],st[k+1]):x.moveTo(st[k],st[k+1])}if(st.length===2)x.lineTo(st[0]+.5,st[1]);x.stroke()});return c.toDataURL('image/png')}
 async function checkApproval(){const m=location.hash.match(/^#approve=(.+)$/);if(!m)return;try{history.replaceState(history.state,'',location.pathname)}catch(e){}
  try{const a=await unpack(m[1]);const q=quotes.find(x=>x.id===a.i);if(!q){toast('לא נמצאה הצעה מס\' '+a.n+' באפליקציה הזאת');return}
@@ -141,9 +141,11 @@ function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['
  <p class="note">על כל תשלום מוציאים קבלה / חשבונית מס בתוכנת החשבוניות שלך.</p>`:'<p class="note">אחרי שהלקוח חותם, ההצעה הופכת להזמנת עבודה ונפתח כאן מעקב תשלומים.</p>'}
  ${q.signature?`<p style="margin-top:20px"><button class="x" data-act="unsign">בטל חתימה</button></p>`:''}</div>`}
 
+function waHref(ph,text){const app=cfg.waApp||'regular';const web=`https://wa.me/${ph}?text=${encodeURIComponent(text)}`;if(app==='auto'||!/Android/i.test(navigator.userAgent))return web;
+ return`intent://send/?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=${app==='business'?'com.whatsapp.w4b':'com.whatsapp'};S.browser_fallback_url=${encodeURIComponent(web)};end`}
 function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d}
 function waLink(q){const c=calc(q),b=cfg.biz;const lines=[`שלום ${q.client.name||''},`,`מצורפת ${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}:`,'',...q.items.map((i,n)=>`${n+1}. ${i.name} (${i.qty} ${i.unit})`),'',`סה"כ לתשלום${cfg.exempt?'':' (כולל מע"מ)'}: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור ההצעה אפשר להשיב "מאשר/ת" להודעה זו.',`${b.owner}, ${b.phone}`].filter((l,i,a)=>l!==''||a[i-1]!=='');
- const ph=waPhone(q.client.phone);return`https://wa.me/${ph}?text=${encodeURIComponent(lines.join('\n'))}`}
+ const ph=waPhone(q.client.phone);return waHref(ph,lines.join('\n'))}
 
 function mailLink(q){const c=calc(q),b=cfg.biz;const kind=q.signature?'הזמנת עבודה':'הצעת מחיר';const subj=`${kind} מס' ${q.no} מ${b.name}${q.title?' – '+q.title:''}`;
  const lines=[`שלום ${q.client.name||''},`,'',`מצורפת ${kind} מס' ${q.no}${q.title?' עבור '+q.title:''}.`,'',...q.items.map((i,n)=>`${n+1}. ${i.name} (${i.qty} ${i.unit})`),'',`סה"כ לתשלום${cfg.exempt?'':' (כולל מע"מ)'}: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור, יש לחתום על ההצעה המצורפת ולהחזיר אליי, או להשיב למייל זה.','',`בברכה,`,`${b.owner}, ${b.name}`,b.phone].filter((l,i,a)=>l!==''||a[i-1]!=='');
@@ -162,6 +164,7 @@ function settingsView(){const b=cfg.biz;
  <div class="grid2"><label class="f">שם העסק<input data-b="name" value="${esc(b.name)}"></label><label class="f">שם<input data-b="owner" value="${esc(b.owner)}"></label>
  <label class="f">טלפון<input data-b="phone" type="tel" value="${esc(b.phone)}"></label><label class="f">אימייל<input data-b="email" type="email" value="${esc(b.email)}"></label>
  <label class="f">מספר עוסק<input data-b="taxId" inputmode="numeric" value="${esc(b.taxId)}" placeholder="יופיע בהצעה"></label><label class="f">כתובת העסק<input data-b="address" value="${esc(b.address)}"></label></div>
+ <h2>וואטסאפ</h2><div class="grid2"><label class="f">לשלוח הודעות מ<select id="s_wa"><option value="regular" ${(cfg.waApp||'regular')==='regular'?'selected':''}>וואטסאפ רגיל</option><option value="business" ${cfg.waApp==='business'?'selected':''}>וואטסאפ עסקי</option><option value="auto" ${cfg.waApp==='auto'?'selected':''}>לפי ברירת המחדל של הטלפון</option></select></label></div>
  <h2>אמצעי תשלום</h2><p class="note">מופיעים בהצעה ובדף החתימה של הלקוח.</p>
  <div class="grid2"><label class="f">ביט / פייבוקס למספר<input data-pay="bit" type="tel" value="${esc((cfg.pay||{}).bit??b.phone)}"></label><label class="f">קישור לתשלום בפייבוקס (אם יש)<input data-pay="paybox" inputmode="url" placeholder="https://..." value="${esc((cfg.pay||{}).paybox||'')}"></label></div>
  <label class="f">פרטי העברה בנקאית<input data-pay="bank" placeholder="בנק, סניף, מספר חשבון, על שם" value="${esc((cfg.pay||{}).bank||'')}"></label>
@@ -383,7 +386,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.id==='cv_t'){clientView=!e.target.checked;LS.set('as_showp',!clientView);render();return}
+document.addEventListener('change',e=>{if(e.target.id==='s_wa'){cfg.waApp=e.target.value;saveCfg();toast('נשמר');return}
+ if(e.target.id==='cv_t'){clientView=!e.target.checked;LS.set('as_showp',!clientView);render();return}
  if(e.target.dataset&&e.target.dataset.pay!==undefined){cfg.pay=cfg.pay||{};cfg.pay[e.target.dataset.pay]=e.target.type==='checkbox'?e.target.checked:e.target.value.trim();saveCfg();return}
  if(e.target.id==='ss_on'||e.target.id==='ss_mins'){const c=ssCfg();c.on=$('#ss_on').checked;c.mins=+$('#ss_mins').value;ssSave(c);toast(c.on?'שומר המסך הופעל':'שומר המסך כובה');return}
  if(e.target.id==='g_add'&&e.target.files.length){addMedia([...e.target.files]);return}
