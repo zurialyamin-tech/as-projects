@@ -144,3 +144,9 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 .bal b{font:700 18px Rubik,sans-serif;white-space:nowrap}
 @media(max-width:520px){.pr{grid-template-columns:1fr 70px 80px 24px}.pr.pm{grid-template-columns:70px 90px minmax(0,1fr);gap:6px}.pr.pm input[data-pk=name]{grid-column:1/-1}.pr.pm.note{display:none}.grid2{grid-template-columns:1fr}.doc .meta2{grid-template-columns:1fr}}
 @media print{nav.tabs,.totbar,header.top,.noprint{display:none!important}body{padding:0}.doc{border:0}}
+
+#lockscr{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px max(6vw,16px) calc(24px + env(safe-area-inset-bottom,0px))}
+#lockscr .lk{width:100%;max-width:380px;text-align:center}
+#lockscr img{width:100%;max-width:300px;display:block;margin:0 auto 10px}
+#lockscr h2{color:#F1D27A;margin:0 0 18px}
+#lockscr input{background:#111;color:#fff;border-color:#444}
