@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='11';
+const APP_VER='12';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -146,6 +146,10 @@ function settingsView(){const b=cfg.biz;
  <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
  <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
  <h2>נעילת האפליקציה</h2>${lockCfg()?`<p class="note">הנעילה פעילה${lockCfg().cred?" עם טביעת אצבע":""} וקוד. האפליקציה ננעלת בפתיחה ואחרי דקה ברקע.</p><button class="btn danger sm" data-act="lockoff">כיבוי הנעילה</button>`:`<p class="note">כניסה עם טביעת אצבע (או קוד גיבוי) בכל פתיחה של האפליקציה. קבע קוד של 4 עד 8 ספרות למקרה שטביעת האצבע לא עובדת.</p><div class="grid2"><label class="f">קוד כניסה<input id="lk_new" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="f">שוב את הקוד<input id="lk_new2" type="password" inputmode="numeric" autocomplete="new-password"></label></div><button class="btn y sm" data-act="lockon">הפעלת כניסה עם טביעת אצבע</button>`}
+ <h2>שומר מסך</h2><p class="note">כשלא נוגעים באפליקציה, מוצגות תמונות מהגלריה במסך מלא. אם הנעילה פעילה, התמונות מוצגות גם במסך הנעילה.</p>
+ <label class="ck" style="font-size:16px"><input type="checkbox" id="ss_on" ${ssCfg().on?'checked':''}> הפעלת שומר מסך</label>
+ <div class="grid2"><label class="f">להפעיל אחרי<select id="ss_mins">${[1,2,5,10].map(m=>`<option value="${m}" ${ssCfg().mins==m?'selected':''}>${m===1?'דקה':m+' דקות'} בלי מגע</option>`).join('')}</select></label></div>
+ <div class="btngrid g2"><button class="btn ghost" data-act="sspick">בחירת תמונות (${ssCfg().ids.length||'כולן'})</button><button class="btn ghost" data-act="sstest">הצג עכשיו</button></div>
  <h2>חותמת וחתימה להצעה</h2><div class="row">${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת" style="height:70px;background:#fff;border-radius:6px">`:'<span class="note">עדיין לא הועלתה חותמת</span>'}<label class="btn ghost sm">העלאת תמונה<input type="file" accept="image/*" id="s_stamp" hidden></label>${cfg.stamp?'<button class="x" data-act="stampdel">הסר</button>':''}</div>
  <h2>הדבקת נתונים מהאפליקציה הישנה</h2><p class="note">באפליקציה הישנה לחץ "העתקת כל הנתונים", ואז הדבק כאן בתיבה (לחיצה ארוכה ← הדבקה) ולחץ "שחזור".</p><textarea id="s_paste" rows="3" placeholder="לחיצה ארוכה כאן ← הדבקה"></textarea><p class="note" id="pastestat"></p><div class="row" style="margin-top:8px"><button class="btn y sm" data-act="pasterestore">שחזור מהטקסט שהודבק</button></div>
  <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,.txt,application/json,text/plain,*/*" id="s_restore" hidden></label></div>`}
@@ -254,6 +258,27 @@ function openViewer(start){const list=media.filter(m=>m.cat===gcat);const sh=doc
    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:cfg.biz.name,text:cfg.biz.name+' · '+gcat});else{saveBlob(f,f.name);toast('הקובץ ירד, אפשר לצרף אותו בוואטסאפ')}}catch(x){if(x&&x.name!=='AbortError')toast('השליחה לא הצליחה')}return}
   if(t.dataset.vdelm!==undefined){if(!sure){sure=true;t.textContent='למחוק? לחץ שוב';return}await idbDo('readwrite',st=>st.delete(m.id));media=media.filter(x=>x.id!==m.id);toast('נמחק');closeSheet()}})}
 
+
+/* screensaver: slideshow of chosen gallery photos after idle; lock screen shows it too */
+const ssCfg=()=>Object.assign({on:false,mins:2,ids:[]},LS.get('as_ss',{}));
+const ssSave=c=>LS.set('as_ss',c);
+let lastAct=Date.now();['pointerdown','keydown','touchstart','scroll'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+function startSlides(box){let stop=false,urls=[],i=0,timer=null;const c=ssCfg();let pick=media.filter(m=>m.type==='image'&&(!c.ids.length||c.ids.includes(m.id)));
+ if(!pick.length)pick=media.filter(m=>m.type==='image');
+ (async()=>{for(const m of pick){if(stop)break;try{const r=await idbGet(m.id);if(!r)continue;const u=URL.createObjectURL(r.blob);urls.push(u);const im=document.createElement('img');im.src=u;im.alt='';im.className='ssimg';box.appendChild(im);if(box.querySelectorAll('.ssimg').length===1)im.classList.add('on')}catch(e){}}})();
+ timer=setInterval(()=>{const ims=box.querySelectorAll('.ssimg');if(ims.length<2)return;ims[i%ims.length].classList.remove('on');i++;ims[i%ims.length].classList.add('on')},6000);
+ return()=>{stop=true;clearInterval(timer);urls.forEach(u=>URL.revokeObjectURL(u))}}
+function showScreensaver(){if(document.getElementById('ssv')||document.getElementById('lockscr'))return;const o=document.createElement('div');o.id='ssv';o.innerHTML='<div class="ssbox"></div><img class="sslogo" src="brand/header_wordmark_web.jpg" alt=""><div class="sshint">גע במסך כדי לחזור</div>';
+ document.body.appendChild(o);const stop=startSlides(o.querySelector('.ssbox'));
+ o.addEventListener('pointerdown',e=>{e.preventDefault();stop();o.remove();lastAct=Date.now();if(lockCfg())showLock(true)},{once:true})}
+setInterval(()=>{const c=ssCfg();if(!c.on||locked||document.querySelector('.sheet,#ssv'))return;if(Date.now()-lastAct>c.mins*60000&&media.some(m=>m.type==='image'))showScreensaver()},10000);
+function openSSPicker(){const sh=document.createElement('div');sh.className='sheet';const imgs=media.filter(m=>m.type==='image');const c=ssCfg();const set=new Set(c.ids);
+ const draw=()=>{sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">תמונות לשומר המסך</h2><button class="btn sm pri" data-close>סיום</button></div>
+ <p class="note" style="margin:0 0 8px">${set.size?'נבחרו '+set.size+' תמונות.':'לא נבחרו תמונות, אז יוצגו כל התמונות מהגלריה.'} לחיצה על תמונה מסמנת או מבטלת.</p>
+ ${imgs.length?`<div class="gal">${imgs.map(m=>`<button class="gt ${set.has(m.id)?'sel':''}" data-ssid="${esc(m.id)}"><img src="${esc(m.thumb)}" alt=""><span class="ck2">${set.has(m.id)?'✓':''}</span></button>`).join('')}</div>`:'<p class="note">אין עדיין תמונות בגלריה. הוסף תמונות בלשונית "גלריה".</p>'}</div>`};
+ draw();document.body.appendChild(sh);pushNav({sheet:1});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-close],[data-ssid]');if(e.target===sh||t&&t.dataset.close!==undefined){closeSheet();return}if(!t)return;const id=t.dataset.ssid;set.has(id)?set.delete(id):set.add(id);const c2=ssCfg();c2.ids=[...set];ssSave(c2);const y=sh.querySelector('.in').scrollTop;draw();sh.querySelector('.in').scrollTop=y})}
+
 /* signature */
 function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${cur.no}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
@@ -311,6 +336,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='pasterestore'){restoreText($('#s_paste').value)}
  if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}
  if(a==='pay'){const amt=+$('#p_amt').value;if(!amt){toast('הכנס סכום');return}cur.payments=cur.payments||[];cur.payments.push({amount:amt,method:$('#p_m').value,date:$('#p_d').value||today()});await saveQuote(cur);toast('התשלום נרשם');render()}
+ if(a==='sspick'){openSSPicker();return}
+ if(a==='sstest'){if(!media.some(m=>m.type==='image')){toast('אין עדיין תמונות בגלריה');return}showScreensaver();return}
  if(a==='lockon'){enableLock();return}
  if(a==='lockoff'){const L=lockCfg();const off=()=>{LS.set('as_lock',null);try{localStorage.removeItem('as_lock')}catch(e){}render();toast('הנעילה כובתה')};if(L&&L.cred){bioCheck(L.cred).then(off).catch(()=>toast('צריך לאשר עם טביעת אצבע כדי לכבות'))}else off();return}
  if(a==='pedit'){pedit=true;render();return}
@@ -332,7 +359,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.id==='g_add'&&e.target.files.length){addMedia([...e.target.files]);return}
+document.addEventListener('change',e=>{if(e.target.id==='ss_on'||e.target.id==='ss_mins'){const c=ssCfg();c.on=$('#ss_on').checked;c.mins=+$('#ss_mins').value;ssSave(c);toast(c.on?'שומר המסך הופעל':'שומר המסך כובה');return}
+ if(e.target.id==='g_add'&&e.target.files.length){addMedia([...e.target.files]);return}
  if(e.target.dataset&&e.target.dataset.sel!==undefined){const id=e.target.dataset.sel;e.target.checked?sel.add(id):sel.delete(id);document.querySelectorAll('[data-sel="'+id+'"]').forEach(x=>x.checked=e.target.checked);renderSelBar();return}
  if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
  if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
@@ -351,8 +379,8 @@ const lockCfg=()=>LS.get('as_lock',null);
 let locked=false,hiddenAt=0;
 function showLock(auto){const L=lockCfg();if(!L||locked)return;locked=true;const o=document.createElement('div');o.id='lockscr';
  o.innerHTML=`<div class="lk"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><h2>כניסה לאפליקציה</h2>${L.cred?'<button class="btn y" id="lk_bio" style="width:100%;min-height:52px;font-size:18px">☝ כניסה עם טביעת אצבע</button><p class="note" style="color:#bbb;margin:14px 0 6px">או עם קוד:</p>':''}<form id="lk_f" class="row" style="flex-wrap:nowrap"><input id="lk_pin" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד כניסה" style="text-align:center;font-size:20px;letter-spacing:6px"><button class="btn ghost" style="color:#fff;border-color:#666">כניסה</button></form><p id="lk_err" style="color:#ff8a8a;min-height:22px;margin:8px 0 0"></p></div>`;
- document.body.appendChild(o);document.body.style.overflow='hidden';
- const ok=()=>{o.remove();locked=false;document.body.style.overflow=''};
+ document.body.appendChild(o);document.body.style.overflow='hidden';let stopSS=null;if(ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');stopSS=startSlides(bx)}
+ const ok=()=>{stopSS&&stopSS();o.remove();locked=false;document.body.style.overflow='';lastAct=Date.now()};
  const tryBio=async()=>{try{await bioCheck(L.cred);ok()}catch(e){$('#lk_err').textContent='טביעת האצבע לא אושרה. נסה שוב או הכנס קוד.'}};
  if(L.cred){$('#lk_bio').onclick=tryBio;if(auto)setTimeout(tryBio,300)}
  $('#lk_f').onsubmit=async e=>{e.preventDefault();if(await sha($('#lk_pin').value)===L.pin)ok();else{$('#lk_err').textContent='קוד שגוי';$('#lk_pin').value=''}}}
@@ -360,7 +388,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 async function enableLock(){const a=$('#lk_new').value.trim(),b=$('#lk_new2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('הקוד צריך להיות 4 עד 8 ספרות');return}if(a!==b){toast('הקודים לא זהים');return}
  let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('טביעת האצבע לא נרשמה. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה טביעת אצבע. הנעילה תעבוד עם קוד');
  LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם טביעת אצבע':'הנעילה הופעלה עם קוד')}
-function boot(){loaded=true;loadMedia();if(lockCfg())showLock(true);try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
+function boot(){loaded=true;if(lockCfg()){const lm=loadMedia();showLock(true);lm.then(()=>{const o=document.getElementById('lockscr');if(o&&!o.classList.contains('withss')&&ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');const st=startSlides(bx);new MutationObserver((m,ob)=>{if(!o.isConnected){st();ob.disconnect()}}).observe(document.body,{childList:true})}})}else loadMedia();try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
 let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();

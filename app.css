@@ -147,7 +147,7 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 
 #lockscr{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px max(6vw,16px) calc(24px + env(safe-area-inset-bottom,0px))}
 #lockscr .lk{width:100%;max-width:380px;text-align:center}
-#lockscr img{width:100%;max-width:300px;display:block;margin:0 auto 10px}
+#lockscr .lk img{width:100%;max-width:300px;display:block;margin:0 auto 10px}
 #lockscr h2{color:#F1D27A;margin:0 0 18px}
 #lockscr input{background:#111;color:#fff;border-color:#444}
 .vr{border:1px solid var(--rule);border-radius:12px;padding:10px;margin-bottom:10px}
@@ -182,3 +182,16 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 .btngrid.g3 .btn:last-child:nth-child(odd){grid-column:auto}
 nav.tabs button span{white-space:nowrap;font-size:13px}
 @media(min-width:700px){.btngrid.g2{grid-template-columns:repeat(3,minmax(0,1fr))}.btngrid.g2 .btn:last-child:nth-child(odd){grid-column:auto}}
+#ssv{position:fixed;inset:0;z-index:110;background:#000;cursor:pointer}
+.ssbox{position:absolute;inset:0;overflow:hidden;background:#000}
+.ssimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;transform:scale(1.04)}
+.ssimg.on{opacity:1;animation:kb 7s ease-out forwards}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.ssimg.on{animation:none}.ssimg{transition:none}}
+.sslogo{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:min(60vw,320px);height:auto;background:#000;border-radius:8px;padding:6px}
+.sshint{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#fff;text-shadow:0 1px 6px #000;font-size:15px}
+#lockscr.withss{align-items:flex-end}
+#lockscr.withss .lk{position:relative;background:#000c;border-radius:18px;padding:18px;backdrop-filter:blur(6px)}
+#lockscr.withss .lk img{max-width:200px}
+.gt.sel{outline:3px solid var(--y);outline-offset:-3px}
+.gt .ck2{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#000a;color:var(--y);font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
