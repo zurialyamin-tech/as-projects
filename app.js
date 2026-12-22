@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='16';
+const APP_VER='17';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -130,8 +130,8 @@ function docHTML(q,hide){if(hide===undefined)hide=clientView;const b=cfg.biz,c=c
 function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['ok','work','done'].includes(q.status);
  return`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm ghost" data-go="list">→ חזרה</button><span class="st ${s[1]}" style="font-size:14px">${s[0]}</span></div>
  <label class="ck noprint" style="font-size:16px;margin-bottom:10px"><input type="checkbox" id="cv_t" ${clientView?'':'checked'}> להציג לי מחיר לכל סעיף (הלקוח תמיד מקבל רק מחיר סופי)</label>
- <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="remotesign">שליחה לחתימה בוואטסאפ</button><button class="btn ghost" data-act="sign">החתמה כאן בטלפון</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">סיכום בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
- <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "הורדת קובץ", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
+ <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="remotesign">שליחה לחתימה בוואטסאפ</button><button class="btn ghost" data-act="sign">החתמה כאן בטלפון</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">סיכום בוואטסאפ</a><button class="btn ghost" data-act="file">PDF ללקוח</button><button class="btn ghost" data-act="edit">עריכה</button></div>
+ <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "PDF ללקוח", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
  ${docHTML(q)}
  <div class="noprint">
  <h2>מצב העבודה</h2><div class="chips eq3">${Object.entries(STATUS).map(([k,v])=>`<button class="chip ${q.status===k?'on':''}" data-status="${k}">${v[0]}</button>`).join('')}</div>
@@ -321,6 +321,37 @@ function openSign(){const sh=document.createElement('div');sh.className='sheet';
   const d=new Date();cur.signature=o.toDataURL('image/png');cur.signedName=$('#sg_name').value.trim()||cur.client.name;cur.signedAt=fdate(today())+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   if(['draft','sent'].includes(cur.status))cur.status='ok';sh.remove();try{history.replaceState({v:'doc',cat,id:cur.id},'')}catch(e){}await saveQuote(cur);toast('נחתם! ההצעה הפכה להזמנת עבודה');go('doc',undefined,true)}}
 
+
+/* PDF for the client: client version drawn to canvas (SVG foreignObject), written as a JPEG-page PDF, no libraries */
+const toDataURL=src=>fetch(src).then(r=>r.blob()).then(b=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)}));
+function pdfFromJpegs(pages){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+ const n=pages.length;const W=595.28,H=841.89;let obj=0;const start=()=>{obj++;offs[obj]=len;return obj};
+ push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');start();push('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n');
+ const kids=pages.map((_,k)=>`${3+k*3} 0 R`).join(' ');start();push(`2 0 obj<</Type/Pages/Kids[${kids}]/Count ${n}>>endobj\n`);
+ pages.forEach((pg,k)=>{const po=3+k*3,co=po+1,io=po+2;const m=22.7,iw=W-2*m,ih=iw*pg.h/pg.w;
+  start();push(`${po} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im${k} ${io} 0 R>>>>/Contents ${co} 0 R>>endobj\n`);
+  const cs=`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${m} ${(H-m-ih).toFixed(2)} cm /Im${k} Do Q`;start();push(`${co} 0 obj<</Length ${cs.length}>>stream\n${cs}\nendstream endobj\n`);
+  start();push(`${io} 0 obj<</Type/XObject/Subtype/Image/Width ${pg.w}/Height ${pg.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${pg.jpg.length}>>stream\n`);push(pg.jpg);push('\nendstream endobj\n')});
+ const xref=len;let x=`xref\n0 ${obj+1}\n0000000000 65535 f \n`;for(let k=1;k<=obj;k++)x+=String(offs[k]).padStart(10,'0')+' 00000 n \n';push(x+`trailer<</Size ${obj+1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+async function makePdf(q){const Wpx=794;let html=docHTML(q,true);
+ const srcs=[...new Set([...html.matchAll(/src="([^"]+)"/g)].map(m=>m[1]).filter(u=>!u.startsWith('data:')))];for(const u of srcs){try{html=html.split('src="'+u+'"').join('src="'+await toDataURL(u)+'"')}catch(e){}}
+ const css=[...document.styleSheets].flatMap(st=>{try{return[...st.cssRules].map(r=>r.cssText)}catch(e){return[]}}).filter(t=>/\.doc|\.sum|\.terms|\.sig/.test(t)).join('\n');
+ const style=`*{box-sizing:border-box}div,p,span,b,td,th,h3{font-family:Arial,'Noto Sans Hebrew',sans-serif}.wrapx{width:${Wpx}px;background:#fff;color:#121212;direction:rtl;font:16px/1.5 Arial,sans-serif}.doc{border:0!important;border-radius:0!important}${css}`;
+ const meas=document.createElement('div');meas.style.cssText='position:fixed;left:-20000px;top:0';meas.innerHTML=`<style>${style}</style><div class="wrapx">${html}</div>`;document.body.appendChild(meas);
+ await Promise.all([...meas.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));const Hpx=Math.ceil(meas.querySelector('.wrapx').getBoundingClientRect().height);meas.remove();
+ const xhtml=new XMLSerializer().serializeToString(Object.assign(document.createElement('div'),{innerHTML:`<style>${style}</style><div class="wrapx">${html}</div>`}));
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${Wpx}" height="${Hpx}"><foreignObject width="100%" height="100%">${xhtml.replace('<div ','<div xmlns="http://www.w3.org/1999/xhtml" ')}</foreignObject></svg>`;
+ const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ const S=2,full=document.createElement('canvas');full.width=Wpx*S;full.height=Hpx*S;const fx=full.getContext('2d');fx.fillStyle='#fff';fx.fillRect(0,0,full.width,full.height);fx.scale(S,S);fx.drawImage(img,0,0);
+ const pageH=Math.floor(Wpx*S*(841.89-45.4)/(595.28-45.4));const pages=[];
+ for(let y=0;y<full.height;y+=pageH){const h=Math.min(pageH,full.height-y);const c=document.createElement('canvas');c.width=full.width;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,h);x.drawImage(full,0,y,full.width,h,0,0,full.width,h);
+  const b64=c.toDataURL('image/jpeg',.88).split(',')[1];pages.push({w:c.width,h,jpg:Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))})}
+ return pdfFromJpegs(pages)}
+async function sharePdf(){const q=cur;toast('מכין PDF…');let blob;try{blob=await makePdf(q)}catch(e){toast('לא הצלחתי ליצור PDF. בדוק חיבור לאינטרנט ונסה שוב');return}
+ const name=`${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.pdf';const f=new File([blob],name,{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name,text:`${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${cfg.biz.name}`});if(q.status==='draft'){q.status='sent';saveQuote(q)}return}catch(e){if(e&&e.name==='AbortError')return}}
+ saveBlob(f,name);toast('ה-PDF ירד לתיקיית ההורדות')}
 async function downloadFile(){const q=cur;let body=docHTML(q,true);for(const f of ['brand/header_wordmark_web.jpg']){try{const bl=await(await fetch(f)).blob();const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});body=body.split('src="'+f+'"').join('src="'+d+'"')}catch(e){}}const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText)}catch(e){return[]}}).filter(t=>t.includes('.doc')).join('\n');
  const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no}</title><style>body{margin:0;padding:16px;font:16px/1.5 Arial,sans-serif;direction:rtl;background:#fff}h3,b{font-family:Arial,sans-serif}${css}</style></head><body>${body}</body></html>`;
  const name=`${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.html';
@@ -358,7 +389,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='sign')openSign();
  if(a==='remotesign'){if(!cur.client.phone){toast('חסר טלפון של הלקוח. הוסף אותו בעריכה');return}remoteSign(cur);return}
  if(a==='unsign'){cur.signature=null;cur.signedName='';cur.signedAt='';if(cur.status==='ok')cur.status='sent';await saveQuote(cur);render()}
- if(a==='file')downloadFile();
+ if(a==='file')sharePdf();
  if(a==='backup'){const d=new Date();saveBlob(new Blob([JSON.stringify({app:'as-projects',v:1,cfg,quotes})],{type:'application/json'}),'גיבוי א.ש. '+today()+'.json');toast('הגיבוי ירד לתיקיית ההורדות')}
  if(a==='pasterestore'){restoreText($('#s_paste').value)}
  if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}

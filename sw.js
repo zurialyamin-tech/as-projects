@@ -1,4 +1,4 @@
-const C='as-v16',F=['./','index.html','app.js?v=16','app.css?v=16','manifest.json','logo.jpg','brand/header_wordmark_web.jpg','brand/logo_full_web.jpg','web/icon-192.png'];
+const C='as-v17',F=['./','index.html','app.js?v=17','app.css?v=17','manifest.json','logo.jpg','brand/header_wordmark_web.jpg','brand/logo_full_web.jpg','web/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();if(new URL(e.request.url).origin===location.origin)caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)))});
