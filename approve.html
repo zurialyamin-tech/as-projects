@@ -2,6 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>אישור הצעת מחיר</title>
 <meta name="robots" content="noindex">
@@ -18,12 +20,6 @@ p{color:#ccc;margin:6px 0}
 </head>
 <body>
 <div id="box"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><div class="big">✅</div><h1>האישור נשלח</h1><p>תודה! בעל העסק יקבל את ההצעה החתומה.</p></div>
-<script>
-(function(){var m=location.hash.match(/#a=(.+)$/);if(!m)return;var owner=false;
- try{var q=JSON.parse(localStorage.getItem('as_quotes')||'[]');var c=localStorage.getItem('as_cfg');owner=!!c&&Array.isArray(q)&&q.length>0}catch(e){}
- if(owner){document.getElementById('box').innerHTML='<p>פותח את האפליקציה…</p>';location.replace('./#approve='+m[1])}
- else{try{history.replaceState(null,'',location.pathname)}catch(e){}}
-})();
-</script>
+<script src="approve.js"></script>
 </body>
 </html>
