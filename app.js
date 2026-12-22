@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='9';
+const APP_VER='10';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -88,7 +88,7 @@ function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
  <label><small>יחידה</small><input data-i="${i}" data-k="unit" value="${esc(it.unit)}"></label>
  <label><small>מחיר ליח'</small><input data-i="${i}" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(it.price)}"></label>
  <div><span class="lt" id="lt${i}">${ils((+it.qty||0)*(+it.price||0))}</span><br><button class="x" data-del="${i}">הסר</button></div></div>`).join('')||'<p class="note">עדיין אין שורות. הוסף מהמחירון או שורה חופשית.</p>'}</div>
- <div class="row" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
+ <div class="row" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
  <h2>הנחה והערות</h2>
  <div class="grid2"><label class="f">הנחה בש"ח (לפני מע"מ)<input id="q_disc" type="number" inputmode="decimal" value="${esc(q.discount||'')}"></label></div>
  <label class="f">הערות ללקוח<textarea id="q_notes" rows="3" placeholder="למשל: החומרים על חשבון הלקוח">${esc(q.notes)}</textarea></label>
@@ -163,6 +163,59 @@ function openPicker(start){let pc=start||null;readEdit();cur.items.forEach(it=>{
   if(t.dataset.pc!==undefined){pc=t.dataset.pc||null;const ps=sh.querySelector('#ps');if(ps)ps.value='';draw();sh.querySelector('.in').scrollTop=0}
   if(t.dataset.add){const p=cfg.prices.find(x=>x.id===t.dataset.add);readEdit();cur.items.push({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat});t.classList.add('added');toast('נוסף: '+p.name)}})}
 
+
+/* voice quote: dictate items, parse, match to price list */
+const HN={'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10,'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,'מאה':100};
+const UNITW='(?:מטרים רבועים|מטר רבוע|מטר אורך|מטרים|מטר|מ"ר|מ״ר|מ"א|מ״א|נקודות|נקודה|יחידות|יחידה|יח\'|קוב|שעות|שעה|קריאות|קריאה|דלתות|חלונות)';
+function splitItems(t){t=' '+String(t).replace(/\r/g,'')+' ';
+ t=t.replace(/(?:^|\s)סעיף(?:\s+מספר)?(?:\s+(?:\d+|[א-ת]+))?[.:,]?\s/g,'\n');
+ t=t.replace(/(?:^|\s)\d{1,2}\s*[.)]\s/g,'\n');
+ return t.split(/\n|;/).map(x=>x.replace(/^[\s,.\-]+|[\s,.\-]+$/g,'')).filter(x=>x.length>1)}
+function parseQty(x){let qty=1,name=x;const re=new RegExp('(\\d+(?:[.,]\\d+)?|'+Object.keys(HN).join('|')+')\\s*'+UNITW);const m=x.match(re);
+ if(m){qty=/\d/.test(m[1])?parseFloat(m[1].replace(',','.')):HN[m[1]];name=x.replace(m[0],' ')}else{const n=x.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*$/);if(n){qty=parseFloat(n[1].replace(',','.'));name=x.slice(0,n.index)}}
+ return{qty,name:name.replace(/\s+/g,' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g,'')}}
+const STOP=new Set(['של','עם','את','על','גם','כולל','לא','או','זה','בערך','צריך','רוצה','עוד']);
+const toks=t=>norm(t).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>w.replace(/^[והבלמש](?=[א-ת]{3,})/,'').replace(/(?<=[א-ת]{3})(?:ות|ים|ה|ת)$/,'')).filter(w=>w.length>1);
+function matchPrice(name){const q=toks(name);if(!q.length)return null;const docs=cfg.prices.map(p=>({p,h:toks(p.name).join(' '),c:toks(p.cat).join(' ')}));
+ const idf=w=>{const n=docs.filter(d=>d.h.includes(w)).length;return Math.log((docs.length+1)/(n+1))+.2};const tot=q.reduce((a,w)=>a+idf(w),0);let best=null,bs=0;
+ docs.forEach(d=>{let k=0;q.forEach(w=>{if(d.h.includes(w))k+=idf(w);else if(d.c.includes(w))k+=idf(w)*.3});const sc=k/tot;if(sc>bs){bs=sc;best=d.p}});
+ return bs>=.6?best:null}
+function openVoice(){readEdit();const sh=document.createElement('div');sh.className='sheet';let rows=[],rec=null,on=false,txt='';
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const drawIn=()=>{sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">🎤 הצעה בהכתבה</h2><button class="btn sm ghost" data-close>ביטול</button></div>
+ <p class="note" style="margin:0 0 10px">אמור "סעיף 1" ואת העבודה עם הכמות, ואז "סעיף 2" וכן הלאה. לדוגמה: "סעיף 1 הנמכת תקרה 20 מטר, סעיף 2 נקודת חשמל 3 נקודות".</p>
+ ${SR?`<button class="btn ${on?'pri':'y'}" id="v_mic" style="width:100%;min-height:56px;font-size:18px">${on?'⏹ עצור הקלטה':'🎤 לחץ ודבר'}</button>`:'<p class="note">ההקלטה לא זמינה בדפדפן הזה. אפשר ללחוץ על המיקרופון של המקלדת ולהכתיב לתיבה.</p>'}
+ <textarea id="v_txt" rows="6" style="margin-top:10px" placeholder="הטקסט שנאמר יופיע כאן. אפשר גם לתקן או להקליד.">${esc(txt)}</textarea>
+ <button class="btn pri" id="v_parse" style="width:100%;margin-top:10px">פענוח הסעיפים ←</button></div>`;
+  const m=sh.querySelector('#v_mic');if(m)m.onclick=toggle;sh.querySelector('#v_txt').oninput=e=>{txt=e.target.value};sh.querySelector('#v_parse').onclick=parse};
+ function toggle(){if(on){on=false;try{rec&&rec.stop()}catch(e){}drawIn();return}
+  rec=new SR();rec.lang='he-IL';rec.continuous=true;rec.interimResults=true;let base=txt?txt.replace(/\s*$/,' '):'';
+  rec.onresult=e=>{let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}base+=fin;txt=base+tmp;const ta=sh.querySelector('#v_txt');if(ta)ta.value=txt};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){on=false;toast('צריך לאשר גישה למיקרופון');drawIn()}};
+  rec.onend=()=>{if(on){try{rec.start()}catch(x){on=false;drawIn()}}};
+  try{rec.start();on=true}catch(x){toast('לא ניתן להפעיל הקלטה')}drawIn()}
+ function parse(){if(on){on=false;try{rec.stop()}catch(e){}}txt=(sh.querySelector('#v_txt')||{}).value||txt;const parts=splitItems(txt);if(!parts.length){toast('לא נמצאו סעיפים. נסה לומר "סעיף 1..."');return}
+  rows=parts.map(x=>{const q=parseQty(x),m=matchPrice(q.name);return{text:q.name,qty:q.qty,m:m?m.id:null,price:m?m.price:0,unit:m?m.unit:"יח'",addPL:true,cat:cats()[0],free:false}});drawRev()}
+ const catOpts=c=>cats().map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('');
+ function drawRev(){const miss=rows.filter(r=>!r.m&&!r.free).length;sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">בדיקת הסעיפים</h2><button class="btn sm ghost" id="v_back">→ חזרה להכתבה</button></div>
+ ${miss?`<p class="note" style="color:var(--warn);margin:0 0 8px">${miss} סעיפים לא נמצאו במחירון. מלא להם מחיר ובחר תחום כדי להוסיף אותם.</p>`:'<p class="note" style="margin:0 0 8px">כל הסעיפים נמצאו במחירון. אפשר לתקן כמויות לפני ההוספה.</p>'}
+ ${rows.map((r,i)=>{const p=r.m&&cfg.prices.find(x=>x.id===r.m);return`<div class="vr ${p?'ok':'miss'}"><div class="vrh"><b>${i+1}.</b> <input data-vi="${i}" data-vk="text" value="${esc(r.text)}"><button class="x" data-vdel="${i}" aria-label="הסר">✕</button></div>
+ ${p?`<div class="vm">✓ במחירון: <b>${esc(p.name)}</b> · ${ils(p.price)} / ${esc(p.unit)} <button class="x" style="color:var(--mute)" data-vun="${i}">לא זה</button></div><label class="f" style="margin:6px 0 0">כמות<input data-vi="${i}" data-vk="qty" type="number" inputmode="decimal" step="any" value="${esc(r.qty)}"></label>`
+ :`<div class="vm">⚠ לא נמצא במחירון${r.free?' (שורה חופשית)':''}</div><div class="grid3"><label class="f">כמות<input data-vi="${i}" data-vk="qty" type="number" inputmode="decimal" step="any" value="${esc(r.qty)}"></label><label class="f">יחידה<input data-vi="${i}" data-vk="unit" value="${esc(r.unit)}"></label><label class="f">מחיר ליח'<input data-vi="${i}" data-vk="price" type="number" inputmode="decimal" value="${esc(r.price||'')}"></label></div>
+ <label class="ck"><input type="checkbox" data-vi="${i}" data-vk="addPL" ${r.addPL?'checked':''}> להוסיף גם למחירון, בתחום:</label><select data-vi="${i}" data-vk="cat" ${r.addPL?'':'disabled'}>${catOpts(r.cat)}</select>`}</div>`}).join('')}
+ <button class="btn y" id="v_add" style="width:100%;margin-top:12px;min-height:50px">הוסף ${rows.length} סעיפים להצעה</button></div>`;
+  sh.querySelector('#v_back').onclick=drawIn;sh.querySelector('#v_add').onclick=addAll;sh.querySelector('.in').scrollTop=0}
+ function addAll(){let newPL=0;rows.forEach(r=>{const p=r.m&&cfg.prices.find(x=>x.id===r.m);if(p){cur.items.push({pid:p.id,name:p.name,unit:p.unit,qty:+r.qty||1,price:p.price,cat:p.cat});return}
+  let pid;if(r.addPL&&r.text){const np=P(r.cat,r.text,r.unit||"יח'",+r.price||0);cfg.prices.push(np);pid=np.id;newPL++}
+  cur.items.push({pid,name:r.text,unit:r.unit||"יח'",qty:+r.qty||1,price:+r.price||0,cat:r.addPL?r.cat:undefined})});
+  if(newPL)saveCfg();toast('נוספו '+rows.length+' סעיפים'+(newPL?', ו-'+newPL+' עבודות חדשות למחירון':''));closeSheet()}
+ sh.addEventListener('input',e=>{const d=e.target.dataset;if(d.vi===undefined)return;const r=rows[+d.vi];r[d.vk]=e.target.type==='checkbox'?e.target.checked:e.target.value});
+ sh.addEventListener('change',e=>{const d=e.target.dataset;if(d.vi===undefined)return;const r=rows[+d.vi];r[d.vk]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(d.vk==='addPL')drawRev()});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-close],[data-vdel],[data-vun]');if(e.target===sh||t&&t.dataset.close!==undefined){if(on){on=false;try{rec.stop()}catch(x){}}closeSheet();return}if(!t)return;
+  if(t.dataset.vdel!==undefined){rows.splice(+t.dataset.vdel,1);if(!rows.length){drawIn();return}drawRev()}
+  if(t.dataset.vun!==undefined){const r=rows[+t.dataset.vun];r.m=null;r.price=0;r.free=true;drawRev()}});
+ drawIn();document.body.appendChild(sh);pushNav({sheet:1})}
+
 /* signature */
 function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${cur.no}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
@@ -204,6 +257,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],
  if(a==='new')go('edit',newQuote());
  if(a==='sample'){const q=newQuote();Object.assign(q,{title:'שיפוץ חדר רחצה',client:{name:'משפחת לוי (דוגמה)',phone:'050-0000000',address:'הרימון 12, מודיעין'},items:[{name:'הריסה ופינוי פסולת',unit:'קוב',qty:3,price:450},{name:'נקודת מים חדשה',unit:'נקודה',qty:3,price:650},{name:'התקנת אסלה תלויה',unit:"יח'",qty:1,price:1200},{name:'חיפוי קירות (עבודה)',unit:'מ"ר',qty:22,price:180},{name:'תקרת גבס',unit:'מ"ר',qty:5,price:240},{name:'נקודת תאורה',unit:'נקודה',qty:2,price:200}],discount:300,status:'sent'});await saveQuote(q);go('doc',JSON.parse(JSON.stringify(q)))}
  if(a==='pick')openPicker();
+ if(a==='voice')openVoice();
  if(a==='quotecat'){const c=cat;go('edit',newQuote());openPicker(c)}
  if(a==='free'){readEdit();cur.items.push({name:'',unit:"יח'",qty:1,price:0});render();const ins=document.querySelectorAll('#items .nm input');ins[ins.length-1]?.focus()}
  if(a==='save'){readEdit();if(!cur.client.name){toast('חסר שם לקוח');$('#c_name').focus();return}cur.items=cur.items.filter(i=>i.name||+i.price);await saveQuote(cur);toast('נשמר');go('doc')}

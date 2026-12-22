@@ -150,3 +150,11 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 #lockscr img{width:100%;max-width:300px;display:block;margin:0 auto 10px}
 #lockscr h2{color:#F1D27A;margin:0 0 18px}
 #lockscr input{background:#111;color:#fff;border-color:#444}
+.vr{border:1px solid var(--rule);border-radius:12px;padding:10px;margin-bottom:10px}
+.vr.ok{border-color:color-mix(in srgb,var(--ok) 50%,var(--rule))}
+.vr.miss{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 6%,transparent)}
+.vrh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.vm{font-size:14px;margin-top:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin-top:6px}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 6px}
+.ck input{width:20px;height:20px;margin:0;accent-color:var(--y)}
