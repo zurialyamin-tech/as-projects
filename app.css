@@ -65,6 +65,7 @@ label.f input,label.f textarea,label.f select{margin-top:3px;color:var(--ink)}
 .st.sent{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .st.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .st.work{background:var(--y);color:var(--yink)}
+.st.cancel{background:var(--soft);color:var(--mute);text-decoration:line-through}
 .st.done{background:var(--ink);color:var(--bg)}
 .items{display:grid;gap:8px}
 .it{border:1px solid var(--rule);border-radius:10px;padding:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;align-items:end}

@@ -16,8 +16,8 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='23';
-const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
+const APP_VER='24';
+const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done'],cancel:['לא רלוונטית · בארכיון','cancel']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
 const norm=t=>String(t||'').replace(/["'״׳\-\/()]/g,' ').replace(/\s+/g,' ').trim();
@@ -93,7 +93,7 @@ async function checkApproval(){const m=location.hash.match(/^#approve=(.+)$/);if
   go('doc',JSON.parse(JSON.stringify(q)));toast('🎉 '+(a.nm||'הלקוח')+' חתם/ה על הצעה מס\' '+q.no)}catch(e){toast('קישור האישור לא תקין')}}
 function listView(){
  const F={all:'פעילות',open:'הצעות',acc:'הזמנות עבודה',done:'ארכיון'};
- const inF=q=>(filt==='all'&&q.status!=='done')||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&q.status==='done');
+ const inF=q=>(filt==='all'&&!['done','cancel'].includes(q.status))||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&['done','cancel'].includes(q.status));
  const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
  if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
  return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div>
@@ -144,7 +144,8 @@ function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['
  ${(q.payments||[]).map((p,i)=>`<div class="pay"><span>${fdate(p.date)} · ${esc(p.method)}</span><b>${ils(p.amount)}</b><button class="x" data-delpay="${i}">הסר</button></div>`).join('')}
  <div class="card" style="margin-top:10px"><div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">סכום<input id="p_amt" type="number" inputmode="decimal"></label><label class="f">אמצעי<select id="p_m"><option>העברה בנקאית</option><option>ביט</option><option>פייבוקס</option><option>מזומן</option><option>צ'ק</option><option>אשראי</option></select></label><label class="f">תאריך<input id="p_d" type="date" value="${today()}"></label></div><button class="btn pri sm" data-act="pay">רשום תשלום</button></div>
  <p class="note">על כל תשלום מוציאים קבלה / חשבונית מס בתוכנת החשבוניות שלך.</p>`:'<p class="note">אחרי שהלקוח חותם, ההצעה הופכת להזמנת עבודה ונפתח כאן מעקב תשלומים.</p>'}
- ${q.signature?`<p style="margin-top:20px"><button class="x" data-act="unsign">בטל חתימה</button></p>`:''}</div>`}
+ ${q.signature?`<p style="margin-top:20px"><button class="x" data-act="unsign">בטל חתימה</button></p>`:''}
+ <div class="card" style="margin-top:24px"><h2 style="margin-top:0">הסרת ההצעה</h2>${q.status==='cancel'?`<p class="note">ההצעה מסומנת כלא רלוונטית ונמצאת בארכיון.</p><div class="btngrid g2"><button class="btn ghost" data-act="restoreq">החזרה לעבודות הפעילות</button><button class="btn danger" data-act="delforever">מחיקה לצמיתות</button></div>`:`<div class="btngrid g2"><button class="btn ghost" data-act="cancelq">לא רלוונטית · לארכיון</button><button class="btn danger" data-act="delforever">מחיקה לצמיתות</button></div>`}<p class="note" style="margin:8px 0 0">בארכיון ההצעה נשמרת ואפשר להחזיר אותה. מחיקה לצמיתות אי אפשר לבטל.</p></div></div>`}
 
 function waHref(ph,text){const app=cfg.waApp||'regular';const web=`https://wa.me/${ph}?text=${encodeURIComponent(text)}`;if(app==='auto'||!/Android/i.test(navigator.userAgent))return web;
  return`intent://send/?phone=${ph}&text=${encodeURIComponent(text)}#Intent;scheme=whatsapp;package=${app==='business'?'com.whatsapp.w4b':'com.whatsapp'};S.browser_fallback_url=${encodeURIComponent(web)};end`}
@@ -396,6 +397,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='save'){readEdit();if(!cur.client.name){toast('חסר שם לקוח');$('#c_name').focus();return}cur.items=cur.items.filter(i=>i.name||+i.price);await saveQuote(cur);toast('נשמר');go('doc')}
  if(a==='view'){readEdit();go('doc')}
  if(a==='edit')go('edit');
+ if(a==='cancelq'){cur.prevStatus=cur.status;cur.status='cancel';await saveQuote(cur);toast('ההצעה סומנה כלא רלוונטית ועברה לארכיון');go('list');return}
+ if(a==='restoreq'){cur.status=cur.prevStatus&&cur.prevStatus!=='cancel'?cur.prevStatus:'draft';await saveQuote(cur);render();toast('ההצעה חזרה לעבודות הפעילות');return}
+ if(a==='delforever'){if(t.dataset.sure){await delQuote(cur);toast('ההצעה נמחקה לצמיתות');go('list')}else{t.dataset.sure=1;t.textContent='בטוח? לחץ שוב למחיקה';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='מחיקה לצמיתות'}},5000)}return}
  if(a==='delete'){if(t.dataset.sure){await delQuote(cur);toast('ההצעה נמחקה');go('list')}else{t.dataset.sure=1;t.textContent='לחץ שוב למחיקה'}}
  if(a==='sign')openSign();
  if(a==='remotesign'){if(!cur.client.phone){toast('חסר טלפון של הלקוח. הוסף אותו בעריכה');return}remoteSign(cur);return}
