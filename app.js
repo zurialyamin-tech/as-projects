@@ -48,7 +48,10 @@ function renderHead(){const b=cfg.biz;$('#bizName').textContent=b.name||'העס�
  $('#k3').textContent=ils(acc.reduce((s,q)=>s+Math.max(0,calc(q).bal),0));
  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(view==='edit'&&b.dataset.go==='new'&&cur&&!quotes.some(x=>x.id===cur.id))))}
 
-function go(v,q){view=v;if(q!==undefined)cur=q;$('#bar').innerHTML='';render();window.scrollTo(0,0)}
+function go(v,q,noPush){view=v;if(q!==undefined)cur=q;$('#bar').innerHTML='';if(!noPush)pushNav();render();window.scrollTo(0,0)}
+function pushNav(extra){try{history.pushState(Object.assign({v:view,cat,id:cur&&cur.id},extra||{}),'')}catch(e){}}
+function closeSheet(){if(history.state&&history.state.sheet)history.back();else{document.querySelectorAll('.sheet').forEach(x=>x.remove());render()}}
+addEventListener('popstate',e=>{const sh=document.querySelector('.sheet');if(sh){sh.remove();render();return}const st=e.state||{v:'list'};let v=st.v||'list';if(v==='edit'||v==='doc'){if(!cur||cur.id!==st.id){const q=quotes.find(x=>x.id===st.id);if(q)cur=JSON.parse(JSON.stringify(q));else v='list'}}cat=st.cat??null;view=v;$('#bar').innerHTML='';render();window.scrollTo(0,0)});
 
 function render(){renderHead();const V=$('#view');
  if(view==='list')V.innerHTML=listView();
@@ -145,8 +148,8 @@ function openPicker(start){let pc=start||null;const sh=document.createElement('d
  const draw=()=>{const q=sh.querySelector('#ps')?.value||'';sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${pc?esc(pc):'הוספה מהמחירון'}</h2><button class="btn sm pri" data-close>סיום</button></div>
  <input id="ps" class="search" type="search" placeholder="חיפוש עבודה, למשל: החלפת" value="${esc(q)}" autocomplete="off"><div id="pres">${body()}</div></div>`;
   sh.querySelector('#ps').oninput=()=>{sh.querySelector('#pres').innerHTML=body()}};
- draw();document.body.appendChild(sh);
- sh.addEventListener('click',e=>{const t=e.target.closest('[data-pc],[data-add],[data-close]');if(e.target===sh||t?.dataset.close!==undefined&&t){sh.remove();go('edit');return}if(!t)return;
+ draw();document.body.appendChild(sh);pushNav({sheet:1});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-pc],[data-add],[data-close]');if(e.target===sh||t?.dataset.close!==undefined&&t){closeSheet();return}if(!t)return;
   if(t.dataset.pc!==undefined){pc=t.dataset.pc||null;const ps=sh.querySelector('#ps');if(ps)ps.value='';draw();sh.querySelector('.in').scrollTop=0}
   if(t.dataset.add){const p=cfg.prices.find(x=>x.id===t.dataset.add);readEdit();cur.items.push({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat});t.classList.add('added');toast('נוסף: '+p.name)}})}
 
@@ -155,16 +158,16 @@ function openSign(){const sh=document.createElement('div');sh.className='sheet';
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${cur.no}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
  <label class="f">שם החותם<input id="sg_name" value="${esc(cur.client.name)}"></label><canvas class="sig" id="sg"></canvas>
  <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost sm" id="sg_clr">נקה</button><div class="row"><button class="btn ghost" data-close>ביטול</button><button class="btn y" id="sg_ok">אישור וחתימה</button></div></div></div>`;
- document.body.appendChild(sh);const cv=$('#sg'),r=cv.getBoundingClientRect(),k=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*k;cv.height=r.height*k;const x=cv.getContext('2d');x.scale(k,k);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';
+ document.body.appendChild(sh);pushNav({sheet:1});const cv=$('#sg'),r=cv.getBoundingClientRect(),k=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*k;cv.height=r.height*k;const x=cv.getContext('2d');x.scale(k,k);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';
  let drawing=false,inked=false;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
  cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
  cv.onpointermove=e=>{if(!drawing)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();inked=true};
  cv.onpointerup=cv.onpointercancel=()=>drawing=false;
  $('#sg_clr').onclick=()=>{x.clearRect(0,0,cv.width,cv.height);inked=false};
- sh.querySelector('[data-close]').onclick=()=>sh.remove();
+ sh.querySelector('[data-close]').onclick=()=>closeSheet();
  $('#sg_ok').onclick=async()=>{if(!inked){toast('צריך לחתום במסגרת');return}const o=document.createElement('canvas');o.width=500;o.height=Math.round(500*cv.height/cv.width);const ox=o.getContext('2d');ox.drawImage(cv,0,0,o.width,o.height);
   const d=new Date();cur.signature=o.toDataURL('image/png');cur.signedName=$('#sg_name').value.trim()||cur.client.name;cur.signedAt=fdate(today())+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  if(['draft','sent'].includes(cur.status))cur.status='ok';sh.remove();await saveQuote(cur);toast('נחתם! ההצעה הפכה להזמנת עבודה');go('doc')}}
+  if(['draft','sent'].includes(cur.status))cur.status='ok';sh.remove();try{history.replaceState({v:'doc',cat,id:cur.id},'')}catch(e){}await saveQuote(cur);toast('נחתם! ההצעה הפכה להזמנת עבודה');go('doc',undefined,true)}}
 
 async function downloadFile(){const q=cur;let body=docHTML(q);for(const f of ['logo.jpg']){try{const bl=await(await fetch(f)).blob();const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl)});body=body.split('src="'+f+'"').join('src="'+d+'"')}catch(e){}}const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText)}catch(e){return[]}}).filter(t=>t.includes('.doc')).join('\n');
  const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no}</title><style>body{margin:0;padding:16px;font:16px/1.5 Arial,sans-serif;direction:rtl;background:#fff}h3,b{font-family:Arial,sans-serif}${css}</style></head><body>${body}</body></html>`;
@@ -179,7 +182,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],
  if(d.go){if(d.go==='new')go('edit',newQuote());else go(d.go);return}
  if(d.open){go('doc',JSON.parse(JSON.stringify(quotes.find(q=>q.id===d.open))));return}
  if(d.filt){filt=d.filt;render();return}
- if(d.cat!==undefined){cat=d.cat||null;render();window.scrollTo(0,0);return}
+ if(d.cat!==undefined){if(!d.cat&&history.state&&history.state.cat){history.back();return}cat=d.cat||null;pushNav();render();window.scrollTo(0,0);return}
  if(d.del!==undefined){readEdit();cur.items.splice(+d.del,1);render();return}
  if(d.pdel){cfg.prices=cfg.prices.filter(p=>p.id!==d.pdel);render();savePricesSoon();return}
  if(d.status){cur.status=d.status;await saveQuote(cur);render();return}
@@ -217,7 +220,7 @@ document.addEventListener('change',e=>{if(e.target.id==='s_ex'){cfg.exempt=e.tar
  if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
  if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(fr.result);fr.readAsText(e.target.files[0])}});
 
-function boot(){loaded=true;render()}
+function boot(){loaded=true;try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
 let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
