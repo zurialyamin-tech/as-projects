@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='17';
+const APP_VER='18';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -342,13 +342,14 @@ async function makePdf(q){const Wpx=794;let html=docHTML(q,true);
  await Promise.all([...meas.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));const Hpx=Math.ceil(meas.querySelector('.wrapx').getBoundingClientRect().height);meas.remove();
  const xhtml=new XMLSerializer().serializeToString(Object.assign(document.createElement('div'),{innerHTML:`<style>${style}</style><div class="wrapx">${html}</div>`}));
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${Wpx}" height="${Hpx}"><foreignObject width="100%" height="100%">${xhtml.replace('<div ','<div xmlns="http://www.w3.org/1999/xhtml" ')}</foreignObject></svg>`;
- const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ const loadImg=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('svg-load'));im.src=src});const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));
  const S=2,full=document.createElement('canvas');full.width=Wpx*S;full.height=Hpx*S;const fx=full.getContext('2d');fx.fillStyle='#fff';fx.fillRect(0,0,full.width,full.height);fx.scale(S,S);fx.drawImage(img,0,0);
  const pageH=Math.floor(Wpx*S*(841.89-45.4)/(595.28-45.4));const pages=[];
  for(let y=0;y<full.height;y+=pageH){const h=Math.min(pageH,full.height-y);const c=document.createElement('canvas');c.width=full.width;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,h);x.drawImage(full,0,y,full.width,h,0,0,full.width,h);
   const b64=c.toDataURL('image/jpeg',.88).split(',')[1];pages.push({w:c.width,h,jpg:Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))})}
  return pdfFromJpegs(pages)}
-async function sharePdf(){const q=cur;toast('מכין PDF…');let blob;try{blob=await makePdf(q)}catch(e){toast('לא הצלחתי ליצור PDF. בדוק חיבור לאינטרנט ונסה שוב');return}
+function printClient(q){let pb=document.getElementById('printbox');if(!pb){pb=document.createElement('div');pb.id='printbox';document.body.appendChild(pb)}pb.innerHTML=docHTML(q,true);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');pb.innerHTML=''};addEventListener('afterprint',done,{once:true});setTimeout(()=>{try{window.print()}catch(e){done()}},300)}
+async function sharePdf(){const q=cur;toast('מכין PDF…');let blob;try{blob=await makePdf(q);if(!blob||blob.size<2000)throw new Error('empty')}catch(e){toast('יצירת ה-PDF נכשלה ('+((e&&(e.name+' '+(e.message||'')))||'?').slice(0,40)+'). נפתח מסך הדפסה: בחר "שמירה כ-PDF"');setTimeout(()=>printClient(q),1800);return}
  const name=`${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.pdf';const f=new File([blob],name,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name,text:`${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${cfg.biz.name}`});if(q.status==='draft'){q.status='sent';saveQuote(q)}return}catch(e){if(e&&e.name==='AbortError')return}}
  saveBlob(f,name);toast('ה-PDF ירד לתיקיית ההורדות')}

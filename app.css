@@ -198,3 +198,5 @@ nav.tabs button span{white-space:nowrap;font-size:13px}
 .doc .dh .bn{flex:1 1 260px;min-width:0}
 .doc .dlogo{display:block;width:100%;max-width:380px;height:auto}
 .doc .dct{text-align:left;font-size:14px;color:#F1D27A;line-height:1.5}
+#printbox{display:none}
+@media print{body.printing>*:not(#printbox){display:none!important}body.printing #printbox{display:block!important}body.printing{background:#fff!important;padding:0!important}}
