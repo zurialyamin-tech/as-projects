@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='18';
+const APP_VER='19';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -76,9 +76,14 @@ async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThroug
 async function unpack(t){const s=new Blob([ub64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
 const payCfg=()=>Object.assign({bit:cfg.biz.phone,cash:true},cfg.pay||{});
 function payHTML(){const y=payCfg();const L=[];if(y.bit)L.push(`<div><b>ביט / פייבוקס:</b> ${esc(y.bit)}</div>`);if(y.paybox)L.push(`<div><b>קישור לתשלום בפייבוקס:</b> <a href="${esc(/^https:\/\//.test(y.paybox)?y.paybox:'#')}">${esc(y.paybox)}</a></div>`);if(y.bank)L.push(`<div><b>העברה בנקאית:</b> ${esc(y.bank)}</div>`);if(y.cash)L.push('<div><b>מזומן:</b> אפשרי בתיאום</div>');return L.length?`<div class="terms" style="white-space:normal"><b>אמצעי תשלום</b>${L.join('')}</div>`:''}
-async function remoteSign(q){const c=calc(q),b=cfg.biz;const d={i:q.id,n:q.no,d:q.date,t:q.title,c:{n:q.client.name,a:q.client.address},it:q.items.map(i=>[i.name,+i.qty||1,i.unit]),tot:Math.round(c.total*100)/100,ex:!!cfg.exempt,no:q.notes||'',tm:cfg.terms,b:{n:b.name,o:b.owner,p:b.phone,e:b.email,x:b.taxId},y:payCfg()};
- const link=SITE+'sign.html#d='+await pack(d);const txt=`שלום ${q.client.name||''},\nמצורפת הצעת מחיר מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}.\nסה"כ: ${ils2(c.total)}${cfg.exempt?'':' כולל מע"מ'}.\n\nלצפייה בהצעה ולחתימה דיגיטלית:\n${link}\n\n${b.owner}, ${b.phone}`;
+async function remoteSign(q){const c=calc(q),b=cfg.biz;const y=payCfg(),D0=DEFAULT_CFG.biz;const d={i:q.id,n:q.no,d:q.date,c:[q.client.name,q.client.address],it:q.items.map(i=>[i.name,+i.qty||1,i.unit]),tot:Math.round(c.total*100)/100};if(q.title)d.t=q.title;if(cfg.exempt)d.ex=1;if(q.notes)d.no=q.notes;if(cfg.terms!==DEFAULT_CFG.terms)d.tm=cfg.terms;
+ const bb={};if(b.name!==D0.name)bb.n=b.name;if(b.owner!==D0.owner)bb.o=b.owner;if(b.phone!==D0.phone)bb.p=b.phone;if(b.email)bb.e=b.email;if(b.taxId)bb.x=b.taxId;if(Object.keys(bb).length)d.b=bb;
+ const yy={};if(y.bit&&y.bit!==b.phone)yy.bit=y.bit;else if(y.bit)yy.bit=1;if(y.paybox)yy.paybox=y.paybox;if(y.bank)yy.bank=y.bank;if(y.cash)yy.cash=1;d.y=yy;
+ const link=SITE+'sign.html#d='+await pack(d);const txt=`שלום ${q.client.name||''},\nמצורפת הצעת מחיר מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}.\nסה"כ: ${ils2(c.total)}${cfg.exempt?'':' כולל מע"מ'}.\n\n${b.owner}, ${b.phone}\n\n👇 לצפייה בהצעה ולחתימה:\n${link}`;
  if(q.status==='draft'){q.status='sent';await saveQuote(q)}
+ toast('מכין PDF לשליחה…');let f=null;try{const blob=await makePdf(q);if(blob&&blob.size>2000)f=new File([blob],`הצעת מחיר ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.pdf',{type:'application/pdf'})}catch(e){}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f],text:txt})){try{await navigator.share({files:[f],text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
+ if(!f)toast('לא הצלחתי ליצור PDF, נשלח קישור בלבד');
  location.href=waHref(waPhone(q.client.phone),txt)}
 function sigToPng(strokes){const c=document.createElement('canvas');c.width=600;c.height=200;const x=c.getContext('2d');x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';strokes.forEach(st=>{x.beginPath();for(let k=0;k<st.length;k+=2){k?x.lineTo(st[k],st[k+1]):x.moveTo(st[k],st[k+1])}if(st.length===2)x.lineTo(st[0]+.5,st[1]);x.stroke()});return c.toDataURL('image/png')}
 async function checkApproval(){const m=location.hash.match(/^#approve=(.+)$/);if(!m)return;try{history.replaceState(history.state,'',location.pathname)}catch(e){}
@@ -130,7 +135,7 @@ function docHTML(q,hide){if(hide===undefined)hide=clientView;const b=cfg.biz,c=c
 function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['ok','work','done'].includes(q.status);
  return`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm ghost" data-go="list">→ חזרה</button><span class="st ${s[1]}" style="font-size:14px">${s[0]}</span></div>
  <label class="ck noprint" style="font-size:16px;margin-bottom:10px"><input type="checkbox" id="cv_t" ${clientView?'':'checked'}> להציג לי מחיר לכל סעיף (הלקוח תמיד מקבל רק מחיר סופי)</label>
- <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="remotesign">שליחה לחתימה בוואטסאפ</button><button class="btn ghost" data-act="sign">החתמה כאן בטלפון</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">סיכום בוואטסאפ</a><button class="btn ghost" data-act="file">PDF ללקוח</button><button class="btn ghost" data-act="edit">עריכה</button></div>
+ <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="remotesign">שליחה ללקוח בוואטסאפ (PDF + חתימה)</button><button class="btn ghost" data-act="sign">החתמה כאן בטלפון</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">סיכום בוואטסאפ</a><button class="btn ghost" data-act="file">PDF ללקוח</button><button class="btn ghost" data-act="edit">עריכה</button></div>
  <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "PDF ללקוח", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
  ${docHTML(q)}
  <div class="noprint">

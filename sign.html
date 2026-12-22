@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>הצעת מחיר לחתימה</title>
 <meta name="robots" content="noindex">
+<meta property="og:title" content="הצעת מחיר לחתימה · א.ש. פרויקטים וגמרים">
+<meta property="og:description" content="לחצו לצפייה בהצעה ולחתימה דיגיטלית">
+<meta property="og:image" content="https://zurialyamin-tech.github.io/as-projects/web/icon-512.png">
+<meta property="og:type" content="website">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="web/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=18">
+<link rel="stylesheet" href="app.css?v=19">
 <style>
 body{padding-bottom:40px}
 .sbox{max-width:760px;margin:0 auto}
@@ -34,6 +38,7 @@ async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThroug
 async function unpack(t){const s=new Blob([ub64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
 const waPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d};
 const toast=t=>{const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
+const DEF={terms:'מחירים ותוקף\nהמחירים בש"ח וכוללים חומר ועבודה, אלא אם צוין אחרת. ההצעה בתוקף ל-30 יום.\nחומרים או עבודות שאינם מפורטים בהצעה, וכן שינויים ותוספות לבקשת הלקוח, יתומחרו בנפרד ובאישור מראש.\n\nתנאי תשלום\n30% מקדמה בחתימה על ההצעה, 40% באמצע העבודה, 30% בסיום ובמסירה.\nבעלות על חומרים שסופקו עוברת ללקוח רק לאחר תשלום מלא.\n\nאחריות\nאחריות לעבודה לשנה ממועד המסירה; לאיטום ולמבנים (פרגולות, מסגרות, בנייה קלה) שנתיים. על מוצרים וחומרים חלה אחריות היצרן.\nהאחריות מתבטלת לגבי כל חלק שבו בוצע שינוי, תיקון, פירוק או תוספת על ידי הלקוח או גורם אחר, ובכלל זה:\n- שינוי או חיבור למערכות מים, ביוב או חשמל שהותקנו.\n- קידוח, חיתוך או חדירה לקירות, לתקרות, לגגות או לאיטום, לרבות התקנת מזגן, דוד, אנטנה או פאנל סולארי.\n- הוספת משקל או עומס על מבנה, פרגולה או תקרת גבס מעבר למה שתוכנן.\n- נזק משימוש לא סביר, מחוסר תחזוקה, מרטיבות שמקורה אינו בעבודה שבוצעה, או מכוח עליון.\nהאחריות אינה חלה על ליקויים קיימים במבנה שלא נכללו בעבודה.\nעבודות חשמל יבוצעו בידי חשמלאי מוסמך.',b:{n:'א.ש. פרויקטים וגמרים',o:'צוריאל',p:'053-7345903'}};
 let D=null,strokes=[];
 function payBlock(y){const r=[];
  if(y.bit)r.push(`<div class="payrow"><div><b>ביט / פייבוקס</b><br><span class="note">למספר ${esc(y.bit)}</span></div><button class="btn sm ghost" data-copy="${esc(y.bit)}">העתקת מספר</button></div>`);
@@ -68,7 +73,7 @@ async function approve(){const nm=$('#nm').value.trim();if(!nm){toast('נא למ
  location.href=`https://wa.me/${waPhone(D.b.p)}?text=${encodeURIComponent(txt)}`}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-copy]');if(!t)return;try{await navigator.clipboard.writeText(t.dataset.copy);toast('הועתק')}catch(x){toast(t.dataset.copy)}});
 (async()=>{const m=location.hash.match(/#d=([^&]+)/);if(!m){$('#app').innerHTML='<p class="note" style="margin-top:20px">הקישור לא שלם. בקש/י מבעל העסק לשלוח אותו שוב.</p>';return}
- try{D=await unpack(m[1]);document.title='הצעת מחיר '+D.n+' · '+D.b.n;render()}catch(e){$('#app').innerHTML='<p class="note" style="margin-top:20px">לא הצלחנו לפתוח את ההצעה. בקש/י מבעל העסק לשלוח את הקישור שוב.</p>'}})();
+ try{D=await unpack(m[1]);D.b=Object.assign({},DEF.b,D.b||{});if(!D.tm)D.tm=DEF.terms;if(Array.isArray(D.c))D.c={n:D.c[0],a:D.c[1]};D.y=D.y||{};if(D.y.bit===1)D.y.bit=D.b.p;if(D.y.cash===1)D.y.cash=true;document.title='הצעת מחיר '+D.n+' · '+D.b.n;render()}catch(e){$('#app').innerHTML='<p class="note" style="margin-top:20px">לא הצלחנו לפתוח את ההצעה. בקש/י מבעל העסק לשלוח את הקישור שוב.</p>'}})();
 }
 </script>
 </body>
