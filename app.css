@@ -89,6 +89,15 @@ nav.tabs button.on span{box-shadow:inset 0 -3px var(--y)}
 .pr input{padding:7px 8px}
 .pr.pm{grid-template-columns:1fr 70px 80px 96px}
 .mvs{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.clist{display:grid}
+.ci{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--rule);cursor:pointer;border-radius:8px}
+.ci input{width:22px;height:22px;margin:0;accent-color:var(--y);padding:0}
+.ci:has(input:checked){background:color-mix(in srgb,var(--y) 20%,transparent)}
+.cn{font-weight:600}
+.cn small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.cp{white-space:nowrap;font-weight:700;font-family:Rubik,Arial,sans-serif}
+.cp small{font:400 13px Assistant,sans-serif;color:var(--mute)}
+.sheet .foot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--bg);padding:12px 0 6px;margin-top:8px}
 .mv{width:30px;height:34px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;cursor:pointer;padding:0}
 .mv:disabled{opacity:.3;cursor:default}
 .mv:active{background:var(--y);color:#000}

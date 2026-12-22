@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='7';
+const APP_VER='8';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -25,7 +25,8 @@ const findPrices=q=>{const w=norm(q).split(' ').filter(Boolean);return cfg.price
 const pickRows=(list,showCat)=>list.map(p=>`<button class="pick" data-add="${esc(p.id)}"><b>${esc(p.name)}${showCat?` <small style="color:var(--mute);font-weight:400">· ${esc(p.cat)}</small>`:''}</b><span>${ils(p.price)} / ${esc(p.unit)}</span></button>`).join('');
 const priceRows=(list,showCat)=>list.map(p=>`<div class="pr"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button>${showCat?`<small class="note" style="grid-column:1/-1;margin-top:-4px">${esc(p.cat)}</small>`:''}</div>`).join('');
 const cats=()=>{const base=(Array.isArray(cfg.cats)&&cfg.cats.length?cfg.cats:CATS).slice();cfg.prices.forEach(p=>{if(!base.includes(p.cat))base.push(p.cat)});return base};
-let catEdit=false;
+let catEdit=false,pedit=false;const sel=new Set();
+const selRow=(p,showCat,attr,set)=>`<label class="ci"><input type="checkbox" ${attr}="${esc(p.id)}" ${set.has(p.id)?'checked':''}><span class="cn">${esc(p.name)}${showCat?`<small>${esc(p.cat)}</small>`:''}</span><span class="cp">${ils(p.price)}<small> / ${esc(p.unit)}</small></span></label>`;
 const catButtons=(attr)=>`<div class="catlist">${cats().map(c=>`<button class="catbtn" ${attr}="${esc(c)}">${esc(c)}<span>${cfg.prices.filter(p=>p.cat===c).length} עבודות ←</span></button>`).join('')}</div>`;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -62,7 +63,8 @@ function render(){renderHead();const V=$('#view');
  else if(view==='doc')V.innerHTML=docView();
  else if(view==='prices')V.innerHTML=pricesView();
  else if(view==='settings')V.innerHTML=settingsView();
- if(view==='edit')renderBar()}
+ if(view==='edit')renderBar();if(view==='prices')renderSelBar()}
+function renderSelBar(){$('#bar').innerHTML=sel.size?`<div class="totbar pad"><div class="wrap"><div>נבחרו <b class="num">${sel.size}</b> עבודות<br><button class="x" style="color:var(--y)" data-act="selclear">ניקוי הסימון</button></div><button class="btn" data-act="selquote">צור הצעת מחיר ←</button></div></div>`:''}
 
 let filt='all';
 function listView(){
@@ -129,7 +131,8 @@ function mailLink(q){const c=calc(q),b=cfg.biz;const kind=q.signature?'הזמנ�
 
 function pricesView(){if(!cat&&catEdit){const cs=cats();return`<h1>סידור תחומים</h1><p class="note" style="margin-top:-6px">החצים מזיזים תחום למעלה או למטה. אפשר גם לשנות שם, להוסיף תחום חדש, ולמחוק תחום ריק.</p><div class="plist">${cs.map((c,i)=>{const n=cfg.prices.filter(p=>p.cat===c).length;return`<div class="cr"><input data-catname="${i}" value="${esc(c)}"><button class="mv" data-cmove="${i}:-1" aria-label="למעלה" ${i?'':'disabled'}>▲</button><button class="mv" data-cmove="${i}:1" aria-label="למטה" ${i<cs.length-1?'':'disabled'}>▼</button>${n?`<span class="note">${n}</span>`:`<button class="x" data-cdel="${i}" aria-label="מחק">✕</button>`}</div>`}).join('')}</div><div class="row" style="margin-top:12px"><button class="btn y" data-act="cadd">+ תחום חדש</button><button class="btn pri" data-act="catdone">סיום</button></div>`}
  if(!cat)return`<h1>המחירון שלי</h1><input id="psearch" class="search" type="search" placeholder="חיפוש בכל המחירון, למשל: החלפת" autocomplete="off"><div id="psres">${catButtons('data-cat')}</div><button class="btn ghost" style="margin-top:14px;width:100%" data-act="catedit">⇅ סידור תחומים</button>`;const list=cfg.prices.filter(p=>p.cat===cat);
- return`<button class="btn sm ghost back" data-cat="">→ כל התחומים</button><h1>${esc(cat)}</h1><button class="catbtn" style="background:#111;color:var(--y);margin-bottom:16px" data-act="quotecat">הצעת מחיר חדשה ב${esc(cat)}<span>+</span></button><p class="note" style="margin-top:-6px">מחירי בסיס כולל חומר ועבודה, לפני מע"מ (מה שמסומן "עבודה" הוא עבודה בלבד). אלה הערכות התחלתיות: עדכן לפי המחירים שלך, זה נשמר אוטומטית. בתוך כל הצעה אפשר לשנות מחיר לשורה.</p>
+ if(!pedit)return`<button class="btn sm ghost back" data-cat="">→ כל התחומים</button><div class="row" style="justify-content:space-between;margin-bottom:6px"><h1 style="margin:0">${esc(cat)}</h1><button class="btn ghost sm" data-act="pedit">✎ עריכה</button></div><p class="note" style="margin:0 0 10px">סמן ✓ עבודות כדי ליצור מהן הצעת מחיר. המחירים לפני מע"מ.</p><div class="clist">${list.map(p=>selRow(p,false,"data-sel",sel)).join("")||'<p class="note">אין עבודות בתחום. לחץ "עריכה" כדי להוסיף.</p>'}</div>`;
+ return`<button class="btn sm ghost back" data-cat="">→ כל התחומים</button><div class="row" style="justify-content:space-between;margin-bottom:6px"><h1 style="margin:0">${esc(cat)}</h1><button class="btn pri sm" data-act="peditdone">✓ סיום עריכה</button></div><p class="note" style="margin:0 0 10px">משנים שם, יחידה ומחיר ומסדרים עם החצים. הכל נשמר אוטומטית.</p>
  <div class="pr pm note" style="border-bottom:2px solid var(--ink);padding-bottom:4px"><span>עבודה</span><span>יחידה</span><span>מחיר ₪</span><span>סדר</span></div>
  <div class="plist">${list.map((p,i)=>`<div class="pr pm"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><span class="mvs"><button class="mv" data-pmove="${esc(p.id)}:-1" aria-label="למעלה" ${i?'':'disabled'}>▲</button><button class="mv" data-pmove="${esc(p.id)}:1" aria-label="למטה" ${i<list.length-1?'':'disabled'}>▼</button><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button></span></div>`).join('')}</div>
  <button class="btn y" style="margin-top:12px" data-act="padd">+ עבודה חדשה ב${esc(cat)}</button>`}
@@ -146,14 +149,16 @@ function settingsView(){const b=cfg.biz;
  <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,.txt,application/json,text/plain,*/*" id="s_restore" hidden></label></div>`}
 
 /* picker sheet */
-function openPicker(start){let pc=start||null;const sh=document.createElement('div');sh.className='sheet';
- const body=()=>{const q=(sh.querySelector('#ps')?.value||'').trim();if(q){const r=findPrices(q);return r.length?pickRows(r,true):'<p class="note">לא נמצא. אפשר להוסיף "שורה חופשית" בהצעה.</p>'}
-  return pc?'<button class="btn sm ghost back" data-pc="">→ כל התחומים</button>'+pickRows(cfg.prices.filter(p=>p.cat===pc)):catButtons('data-pc')};
+function openPicker(start){let pc=start||null;const psel=new Set();const sh=document.createElement('div');sh.className='sheet';
+ const body=()=>{const q=(sh.querySelector('#ps')?.value||'').trim();if(q){const r=findPrices(q);return r.length?'<div class="clist">'+r.map(p=>selRow(p,true,'data-psel',psel)).join('')+'</div>':'<p class="note">לא נמצא. אפשר להוסיף "שורה חופשית" בהצעה.</p>'}
+  return pc?'<button class="btn sm ghost back" data-pc="">→ כל התחומים</button>'+'<div class="clist">'+cfg.prices.filter(p=>p.cat===pc).map(p=>selRow(p,false,'data-psel',psel)).join('')+'</div>':catButtons('data-pc')};
  const draw=()=>{const q=sh.querySelector('#ps')?.value||'';sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${pc?esc(pc):'הוספה מהמחירון'}</h2><button class="btn sm pri" data-close>סיום</button></div>
- <input id="ps" class="search" type="search" placeholder="חיפוש עבודה, למשל: החלפת" value="${esc(q)}" autocomplete="off"><div id="pres">${body()}</div></div>`;
-  sh.querySelector('#ps').oninput=()=>{sh.querySelector('#pres').innerHTML=body()}};
+ <input id="ps" class="search" type="search" placeholder="חיפוש עבודה, למשל: החלפת" value="${esc(q)}" autocomplete="off"><div id="pres">${body()}</div><div class="foot" id="pfoot"></div></div>`;foot();sh.querySelector('#ps').oninput=()=>{sh.querySelector('#pres').innerHTML=body()}};
+ const foot=()=>{const f=sh.querySelector('#pfoot');if(f)f.innerHTML=psel.size?`<button class="btn y" style="width:100%" data-padd>הוסף ${psel.size} עבודות להצעה</button>`:'<p class="note" style="margin:0;text-align:center">סמן ✓ את העבודות שצריך</p>'};
  draw();document.body.appendChild(sh);pushNav({sheet:1});
- sh.addEventListener('click',e=>{const t=e.target.closest('[data-pc],[data-add],[data-close]');if(e.target===sh||t?.dataset.close!==undefined&&t){closeSheet();return}if(!t)return;
+ sh.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.psel;if(!id)return;e.target.checked?psel.add(id):psel.delete(id);foot()});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-pc],[data-add],[data-close],[data-padd]');if(e.target===sh||t?.dataset.close!==undefined&&t){closeSheet();return}if(!t)return;
+  if(t.dataset.padd!==undefined){readEdit();cfg.prices.filter(p=>psel.has(p.id)).forEach(p=>cur.items.push({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat}));toast('נוספו '+psel.size+' עבודות');psel.clear();closeSheet();return}
   if(t.dataset.pc!==undefined){pc=t.dataset.pc||null;const ps=sh.querySelector('#ps');if(ps)ps.value='';draw();sh.querySelector('.in').scrollTop=0}
   if(t.dataset.add){const p=cfg.prices.find(x=>x.id===t.dataset.add);readEdit();cur.items.push({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat});t.classList.add('added');toast('נוסף: '+p.name)}})}
 
@@ -183,10 +188,10 @@ function saveBlob(b,n){try{const u=URL.createObjectURL(b),a=document.createEleme
 let pTimer=null;const savePricesSoon=()=>{clearTimeout(pTimer);pTimer=setTimeout(saveCfg,700)};
 
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay],[data-pmove],[data-cmove],[data-cdel]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
- if(d.go){catEdit=false;if(d.go==='new')go('edit',newQuote());else go(d.go);return}
+ if(d.go){catEdit=false;pedit=false;if(d.go==='new')go('edit',newQuote());else go(d.go);return}
  if(d.open){go('doc',JSON.parse(JSON.stringify(quotes.find(q=>q.id===d.open))));return}
  if(d.filt){filt=d.filt;render();return}
- if(d.cat!==undefined){if(!d.cat&&history.state&&history.state.cat){history.back();return}cat=d.cat||null;pushNav();render();window.scrollTo(0,0);return}
+ if(d.cat!==undefined){pedit=false;if(!d.cat&&history.state&&history.state.cat){history.back();return}cat=d.cat||null;pushNav();render();window.scrollTo(0,0);return}
  if(d.del!==undefined){readEdit();cur.items.splice(+d.del,1);render();return}
  if(d.pmove){const[id,dir]=d.pmove.split(':');const P=cfg.prices,i=P.findIndex(x=>x.id===id);if(i<0)return;let j=i+(+dir);while(j>=0&&j<P.length&&P[j].cat!==P[i].cat)j+=(+dir);if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];render();savePricesSoon();return}
  if(d.cmove){const[i,dir]=d.cmove.split(':').map(Number);const cs=cats(),j=i+dir;if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];cfg.cats=cs;render();savePricesSoon();return}
@@ -211,6 +216,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],
  if(a==='pasterestore'){restoreText($('#s_paste').value)}
  if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}
  if(a==='pay'){const amt=+$('#p_amt').value;if(!amt){toast('הכנס סכום');return}cur.payments=cur.payments||[];cur.payments.push({amount:amt,method:$('#p_m').value,date:$('#p_d').value||today()});await saveQuote(cur);toast('התשלום נרשם');render()}
+ if(a==='pedit'){pedit=true;render();return}
+ if(a==='peditdone'){pedit=false;render();return}
+ if(a==='selclear'){sel.clear();render();return}
+ if(a==='selquote'){const q=newQuote();q.items=cfg.prices.filter(p=>sel.has(p.id)).map(p=>({name:p.name,unit:p.unit,qty:1,price:p.price,cat:p.cat}));sel.clear();go('edit',q);toast('נוספו '+q.items.length+' עבודות. עכשיו ממלאים לקוח וכמויות');return}
  if(a==='catedit'){catEdit=true;pushNav();render();return}
  if(a==='catdone'){catEdit=false;if(history.state&&history.state.catEdit===undefined)render();else render();return}
  if(a==='cadd'){const cs=cats();let n='תחום חדש',k=2;while(cs.includes(n))n='תחום חדש '+(k++);cs.push(n);cfg.cats=cs;render();savePricesSoon();const ins=document.querySelectorAll('[data-catname]');ins[ins.length-1]?.select();return}
@@ -221,12 +230,13 @@ document.addEventListener('click',e=>{const w=e.target.closest('#wa,#mail');if(w
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.i!==undefined&&view==='edit'){const it=cur.items[+d.i];it[d.k]=['qty','price'].includes(d.k)?t.value:t.value;const el=$('#lt'+d.i);if(el)el.textContent=ils((+it.qty||0)*(+it.price||0));readEdit();$('#tot').textContent=ils(calc(cur).total)}
  if(t.id==='q_disc'){readEdit();$('#tot').textContent=ils(calc(cur).total)}
- if(t.id==='psearch'){const q=t.value.trim();const r=q?findPrices(q):null;$('#psres').innerHTML=!q?catButtons('data-cat'):r.length?`<div class="plist">${priceRows(r,true)}</div>`:'<p class="note">לא נמצא. אפשר להוסיף עבודה חדשה בתוך התחום המתאים.</p>';return}
+ if(t.id==='psearch'){const q=t.value.trim();const r=q?findPrices(q):null;$('#psres').innerHTML=!q?catButtons('data-cat'):r.length?`<div class="clist">${r.map(p=>selRow(p,true,'data-sel',sel)).join('')}</div>`:'<p class="note">לא נמצא. אפשר להוסיף עבודה חדשה בתוך התחום המתאים.</p>';return}
  if(d.pid){const p=cfg.prices.find(x=>x.id===d.pid);p[d.pk]=d.pk==='price'?(+t.value||0):t.value;savePricesSoon()}
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.sel!==undefined){const id=e.target.dataset.sel;e.target.checked?sel.add(id):sel.delete(id);document.querySelectorAll('[data-sel="'+id+'"]').forEach(x=>x.checked=e.target.checked);renderSelBar();return}
+ if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
  if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
  if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
  if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(fr.result);fr.readAsText(e.target.files[0])}});
