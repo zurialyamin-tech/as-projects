@@ -16,6 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
+const APP_VER='6';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -131,7 +132,7 @@ function pricesView(){if(!cat)return`<h1>המחירון שלי</h1><input id="ps
  <button class="btn y" style="margin-top:12px" data-act="padd">+ עבודה חדשה ב${esc(cat)}</button>`}
 
 function settingsView(){const b=cfg.biz;
- return`<h1>פרטי העסק</h1><p class="note" style="margin-top:-6px">מופיעים בראש כל הצעת מחיר.</p>
+ return`<h1>פרטי העסק <span class="note" style="font-size:13px">גרסה ${APP_VER}</span></h1><p class="note" style="margin-top:-6px">מופיעים בראש כל הצעת מחיר.</p>
  <div class="grid2"><label class="f">שם העסק<input data-b="name" value="${esc(b.name)}"></label><label class="f">שם<input data-b="owner" value="${esc(b.owner)}"></label>
  <label class="f">טלפון<input data-b="phone" type="tel" value="${esc(b.phone)}"></label><label class="f">אימייל<input data-b="email" type="email" value="${esc(b.email)}"></label>
  <label class="f">מספר עוסק<input data-b="taxId" inputmode="numeric" value="${esc(b.taxId)}" placeholder="יופיע בהצעה"></label><label class="f">כתובת העסק<input data-b="address" value="${esc(b.address)}"></label></div>
