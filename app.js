@@ -16,8 +16,8 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='13';
-const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
+const APP_VER='14';
+const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
 const norm=t=>String(t||'').replace(/["'״׳\-\/()]/g,' ').replace(/\s+/g,' ').trim();
@@ -68,9 +68,27 @@ function render(){renderHead();const V=$('#view');
 function renderSelBar(){$('#bar').innerHTML=sel.size?`<div class="totbar pad"><div class="wrap"><div>נבחרו <b class="num">${sel.size}</b> עבודות<br><button class="x" style="color:var(--y)" data-act="selclear">ניקוי הסימון</button></div><button class="btn" data-act="selquote">צור הצעת מחיר ←</button></div></div>`:''}
 
 let filt='all';
+let clientView=LS.get('as_cv',true);
+const SITE=location.origin+location.pathname.replace(/[^/]*$/,'');
+const b64u=u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
+async function unpack(t){const s=new Blob([ub64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
+const payCfg=()=>Object.assign({bit:cfg.biz.phone,cash:true},cfg.pay||{});
+function payHTML(){const y=payCfg();const L=[];if(y.bit)L.push(`<div><b>ביט / פייבוקס:</b> ${esc(y.bit)}</div>`);if(y.paybox)L.push(`<div><b>קישור לתשלום בפייבוקס:</b> <a href="${esc(/^https:\/\//.test(y.paybox)?y.paybox:'#')}">${esc(y.paybox)}</a></div>`);if(y.bank)L.push(`<div><b>העברה בנקאית:</b> ${esc(y.bank)}</div>`);if(y.cash)L.push('<div><b>מזומן:</b> אפשרי בתיאום</div>');return L.length?`<div class="terms" style="white-space:normal"><b>אמצעי תשלום</b>${L.join('')}</div>`:''}
+async function remoteSign(q){const c=calc(q),b=cfg.biz;const d={i:q.id,n:q.no,d:q.date,t:q.title,c:{n:q.client.name,a:q.client.address},it:q.items.map(i=>[i.name,+i.qty||1,i.unit]),tot:Math.round(c.total*100)/100,ex:!!cfg.exempt,no:q.notes||'',tm:cfg.terms,b:{n:b.name,o:b.owner,p:b.phone,e:b.email,x:b.taxId},y:payCfg()};
+ const link=SITE+'sign.html#d='+await pack(d);const txt=`שלום ${q.client.name||''},\nמצורפת הצעת מחיר מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}.\nסה"כ: ${ils2(c.total)}${cfg.exempt?'':' כולל מע"מ'}.\n\nלצפייה בהצעה ולחתימה דיגיטלית:\n${link}\n\n${b.owner}, ${b.phone}`;
+ if(q.status==='draft'){q.status='sent';await saveQuote(q)}
+ location.href=`https://wa.me/${waPhone(q.client.phone)}?text=${encodeURIComponent(txt)}`}
+function sigToPng(strokes){const c=document.createElement('canvas');c.width=600;c.height=200;const x=c.getContext('2d');x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#121212';strokes.forEach(st=>{x.beginPath();for(let k=0;k<st.length;k+=2){k?x.lineTo(st[k],st[k+1]):x.moveTo(st[k],st[k+1])}if(st.length===2)x.lineTo(st[0]+.5,st[1]);x.stroke()});return c.toDataURL('image/png')}
+async function checkApproval(){const m=location.hash.match(/^#approve=(.+)$/);if(!m)return;try{history.replaceState(history.state,'',location.pathname)}catch(e){}
+ try{const a=await unpack(m[1]);const q=quotes.find(x=>x.id===a.i);if(!q){toast('לא נמצאה הצעה מס\' '+a.n+' באפליקציה הזאת');return}
+  const tot=Math.round(calc(q).total*100)/100;if(Math.abs(tot-a.tot)>0.5)toast('שים לב: הסכום שאושר ('+ils2(a.tot)+') שונה מהסכום בהצעה עכשיו ('+ils2(tot)+')');
+  q.signature=sigToPng(a.s||[]);q.signedName=a.nm||q.client.name;q.signedAt=a.at||'';q.signedRemote=true;q.approvedTotal=a.tot;if(['draft','sent'].includes(q.status))q.status='ok';await saveQuote(q);
+  go('doc',JSON.parse(JSON.stringify(q)));toast('🎉 '+(a.nm||'הלקוח')+' חתם/ה על הצעה מס\' '+q.no)}catch(e){toast('קישור האישור לא תקין')}}
 function listView(){
- const F={all:'הכול',open:'הצעות',acc:'הזמנות עבודה',done:'הושלמו'};
- const inF=q=>filt==='all'||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&q.status==='done');
+ const F={all:'פעילות',open:'הצעות',acc:'הזמנות עבודה',done:'ארכיון'};
+ const inF=q=>(filt==='all'&&q.status!=='done')||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&q.status==='done');
  const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
  if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
  return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div>
@@ -99,19 +117,20 @@ function renderBar(){const c=calc(cur);$('#bar').innerHTML=`<div class="totbar p
 
 function readEdit(){const q=cur;const v=id=>$('#'+id)?.value??'';q.client.name=v('c_name').trim();q.client.phone=v('c_phone').trim();q.client.email=v('c_email').trim();q.client.address=v('c_addr').trim();q.title=v('q_title').trim();q.date=v('q_date')||today();q.discount=+v('q_disc')||0;q.notes=v('q_notes')}
 
-function docHTML(q){const b=cfg.biz,c=calc(q),signed=!!q.signature;
+function docHTML(q,hide){if(hide===undefined)hide=clientView;const b=cfg.biz,c=calc(q),signed=!!q.signature;
  return`<div class="doc"><div style="text-align:left;font:700 12px Arial,sans-serif;padding:4px 8px 0">בס"ד</div><div class="dh"><div class="bn"><img src="brand/header_wordmark_web.jpg" alt="${esc(b.name)}" class="dlogo"></div><div class="dct">${esc(b.owner)} ${esc(b.phone)}<br>${esc(b.email)}${b.taxId?`<br>${cfg.exempt?'עוסק פטור':'ע.מ.'} ${esc(b.taxId)}`:''}${b.address?`<br>${esc(b.address)}`:''}</div></div>
  <div class="db"><h3>${signed?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no}</h3>
  <div class="meta2"><div><b>לכבוד:</b> ${esc(q.client.name)}</div><div><b>תאריך:</b> ${fdate(q.date)}</div><div><b>כתובת:</b> ${esc(q.client.address)}</div><div><b>טלפון:</b> ${esc(q.client.phone)}</div>${q.title?`<div style="grid-column:1/-1"><b>הנדון:</b> ${esc(q.title)}</div>`:''}</div>
- <div style="overflow-x:auto"><table><thead><tr><th>תיאור</th><th class="n">כמות</th><th class="n">מחיר</th><th class="n">סה"כ</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${esc(i.qty)} ${esc(i.unit)}</td><td class="n">${ils2(i.price)}</td><td class="n">${ils2((+i.qty||0)*(+i.price||0))}</td></tr>`).join('')}</tbody></table></div>
- <div class="sum"><div><span>סכום ביניים</span><span>${ils2(c.sub)}</span></div>${c.disc?`<div><span>הנחה</span><span>-${ils2(c.disc)}</span></div>`:''}${cfg.exempt?'':`<div><span>מע"מ ${cfg.vatRate}%</span><span>${ils2(c.vat)}</span></div>`}<div class="g"><span>סה"כ לתשלום</span><span>${ils2(c.total)}</span></div></div>
- ${q.notes?`<div class="terms"><b>הערות:</b>\n${esc(q.notes)}</div>`:''}<div class="terms"><b>תנאים:</b>\n${esc(cfg.terms)}</div>
+ <div style="overflow-x:auto"><table><thead><tr><th style="width:2em">#</th><th>תיאור העבודה</th><th class="n">כמות</th>${hide?'':'<th class="n">מחיר</th><th class="n">סה"כ</th>'}</tr></thead><tbody>${q.items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.name)}</td><td class="n">${esc(i.qty)} ${esc(i.unit)}</td>${hide?'':`<td class="n">${ils2(i.price)}</td><td class="n">${ils2((+i.qty||0)*(+i.price||0))}</td>`}</tr>`).join('')}</tbody></table></div>
+ ${hide?`<div class="sum"><div class="g"><span>סה"כ לתשלום${cfg.exempt?'':' (כולל מע"מ)'}</span><span>${ils2(c.total)}</span></div></div>`:`<div class="sum"><div><span>סכום ביניים</span><span>${ils2(c.sub)}</span></div>${c.disc?`<div><span>הנחה</span><span>-${ils2(c.disc)}</span></div>`:''}${cfg.exempt?'':`<div><span>מע"מ ${cfg.vatRate}%</span><span>${ils2(c.vat)}</span></div>`}<div class="g"><span>סה"כ לתשלום</span><span>${ils2(c.total)}</span></div></div>`}
+ ${q.notes?`<div class="terms"><b>הערות:</b>\n${esc(q.notes)}</div>`:''}<div class="terms"><b>תנאים:</b>\n${esc(cfg.terms)}</div>${payHTML()}
  <div class="sigbox"><div>${signed?`<img src="${esc(q.signature)}" alt="חתימת הלקוח">`:'<div class="sigline"></div>'}<div>חתימת הלקוח${signed?`: ${esc(q.signedName)} · ${esc(q.signedAt)}`:''}</div></div><div>${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת ${esc(b.name)}" style="height:110px;width:auto;border:0">`:'<div class="sigline" style="width:160px"></div><div>'+esc(b.owner)+', '+esc(b.name)+'</div>'}</div></div>
  <p style="font-size:12px;color:#6b6b66;margin:14px 0 0">מסמך זה אינו חשבונית מס.</p></div></div>`}
 
 function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['ok','work','done'].includes(q.status);
  return`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm ghost" data-go="list">→ חזרה</button><span class="st ${s[1]}" style="font-size:14px">${s[0]}</span></div>
- <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="sign">החתמת הלקוח</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
+ <label class="ck noprint" style="font-size:16px;margin-bottom:10px"><input type="checkbox" id="cv_t" ${clientView?'checked':''}> גרסה ללקוח: בלי מחיר לכל סעיף, רק מחיר סופי</label>
+ <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="remotesign">שליחה לחתימה בוואטסאפ</button><button class="btn ghost" data-act="sign">החתמה כאן בטלפון</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">סיכום בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
  <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "הורדת קובץ", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
  ${docHTML(q)}
  <div class="noprint">
@@ -123,7 +142,7 @@ function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['
  ${q.signature?`<p style="margin-top:20px"><button class="x" data-act="unsign">בטל חתימה</button></p>`:''}</div>`}
 
 function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d}
-function waLink(q){const c=calc(q),b=cfg.biz;const lines=[`שלום ${q.client.name||''},`,`מצורפת ${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}:`,'',...q.items.map(i=>`• ${i.name}: ${i.qty} ${i.unit} × ${ils2(i.price)} = ${ils2((+i.qty||0)*(+i.price||0))}`),'',c.disc?`הנחה: ${ils2(c.disc)}`:'',cfg.exempt?'':`מע"מ ${cfg.vatRate}%: ${ils2(c.vat)}`,`סה"כ לתשלום: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור ההצעה אפשר להשיב "מאשר/ת" להודעה זו.',`${b.owner}, ${b.phone}`].filter((l,i,a)=>l!==''||a[i-1]!=='');
+function waLink(q){const c=calc(q),b=cfg.biz;const lines=[`שלום ${q.client.name||''},`,`מצורפת ${q.signature?'הזמנת עבודה':'הצעת מחיר'} מס' ${q.no} מ${b.name}${q.title?' עבור '+q.title:''}:`,'',...q.items.map((i,n)=>clientView?`${n+1}. ${i.name} (${i.qty} ${i.unit})`:`• ${i.name}: ${i.qty} ${i.unit} × ${ils2(i.price)} = ${ils2((+i.qty||0)*(+i.price||0))}`),'',!clientView&&c.disc?`הנחה: ${ils2(c.disc)}`:'',cfg.exempt||clientView?'':`מע"מ ${cfg.vatRate}%: ${ils2(c.vat)}`,`סה"כ לתשלום${clientView&&!cfg.exempt?' (כולל מע"מ)':''}: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור ההצעה אפשר להשיב "מאשר/ת" להודעה זו.',`${b.owner}, ${b.phone}`].filter((l,i,a)=>l!==''||a[i-1]!=='');
  const ph=waPhone(q.client.phone);return`https://wa.me/${ph}?text=${encodeURIComponent(lines.join('\n'))}`}
 
 function mailLink(q){const c=calc(q),b=cfg.biz;const kind=q.signature?'הזמנת עבודה':'הצעת מחיר';const subj=`${kind} מס' ${q.no} מ${b.name}${q.title?' – '+q.title:''}`;
@@ -143,6 +162,10 @@ function settingsView(){const b=cfg.biz;
  <div class="grid2"><label class="f">שם העסק<input data-b="name" value="${esc(b.name)}"></label><label class="f">שם<input data-b="owner" value="${esc(b.owner)}"></label>
  <label class="f">טלפון<input data-b="phone" type="tel" value="${esc(b.phone)}"></label><label class="f">אימייל<input data-b="email" type="email" value="${esc(b.email)}"></label>
  <label class="f">מספר עוסק<input data-b="taxId" inputmode="numeric" value="${esc(b.taxId)}" placeholder="יופיע בהצעה"></label><label class="f">כתובת העסק<input data-b="address" value="${esc(b.address)}"></label></div>
+ <h2>אמצעי תשלום</h2><p class="note">מופיעים בהצעה ובדף החתימה של הלקוח.</p>
+ <div class="grid2"><label class="f">ביט / פייבוקס למספר<input data-pay="bit" type="tel" value="${esc((cfg.pay||{}).bit??b.phone)}"></label><label class="f">קישור לתשלום בפייבוקס (אם יש)<input data-pay="paybox" inputmode="url" placeholder="https://..." value="${esc((cfg.pay||{}).paybox||'')}"></label></div>
+ <label class="f">פרטי העברה בנקאית<input data-pay="bank" placeholder="בנק, סניף, מספר חשבון, על שם" value="${esc((cfg.pay||{}).bank||'')}"></label>
+ <label class="ck"><input type="checkbox" data-pay="cash" ${(cfg.pay||{}).cash!==false?'checked':''}> אפשר גם במזומן</label>
  <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
  <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
  <h2>נעילת האפליקציה</h2>${lockCfg()?`<p class="note">הנעילה פעילה${lockCfg().cred?" עם טביעת אצבע":""} וקוד. האפליקציה ננעלת בפתיחה ואחרי דקה ברקע.</p><button class="btn danger sm" data-act="lockoff">כיבוי הנעילה</button>`:`<p class="note">כניסה עם טביעת אצבע (או קוד גיבוי) בכל פתיחה של האפליקציה. קבע קוד של 4 עד 8 ספרות למקרה שטביעת האצבע לא עובדת.</p><div class="grid2"><label class="f">קוד כניסה<input id="lk_new" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="f">שוב את הקוד<input id="lk_new2" type="password" inputmode="numeric" autocomplete="new-password"></label></div><button class="btn y sm" data-act="lockon">הפעלת כניסה עם טביעת אצבע</button>`}
@@ -316,7 +339,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(d.cmove){const[i,dir]=d.cmove.split(':').map(Number);const cs=cats(),j=i+dir;if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];cfg.cats=cs;render();savePricesSoon();return}
  if(d.cdel!==undefined){const cs=cats();cs.splice(+d.cdel,1);cfg.cats=cs;render();savePricesSoon();return}
  if(d.pdel){cfg.prices=cfg.prices.filter(p=>p.id!==d.pdel);render();savePricesSoon();return}
- if(d.status){cur.status=d.status;await saveQuote(cur);render();return}
+ if(d.status){cur.status=d.status;await saveQuote(cur);render();if(d.status==='done')toast('העבודה הושלמה ועברה לארכיון');return}
  if(d.delpay!==undefined){cur.payments.splice(+d.delpay,1);await saveQuote(cur);render();return}
  const a=d.act;
  if(a==='new')go('edit',newQuote());
@@ -330,6 +353,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='edit')go('edit');
  if(a==='delete'){if(t.dataset.sure){await delQuote(cur);toast('ההצעה נמחקה');go('list')}else{t.dataset.sure=1;t.textContent='לחץ שוב למחיקה'}}
  if(a==='sign')openSign();
+ if(a==='remotesign'){if(!cur.client.phone){toast('חסר טלפון של הלקוח. הוסף אותו בעריכה');return}remoteSign(cur);return}
  if(a==='unsign'){cur.signature=null;cur.signedName='';cur.signedAt='';if(cur.status==='ok')cur.status='sent';await saveQuote(cur);render()}
  if(a==='file')downloadFile();
  if(a==='backup'){const d=new Date();saveBlob(new Blob([JSON.stringify({app:'as-projects',v:1,cfg,quotes})],{type:'application/json'}),'גיבוי א.ש. '+today()+'.json');toast('הגיבוי ירד לתיקיית ההורדות')}
@@ -359,7 +383,9 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.id==='ss_on'||e.target.id==='ss_mins'){const c=ssCfg();c.on=$('#ss_on').checked;c.mins=+$('#ss_mins').value;ssSave(c);toast(c.on?'שומר המסך הופעל':'שומר המסך כובה');return}
+document.addEventListener('change',e=>{if(e.target.id==='cv_t'){clientView=e.target.checked;LS.set('as_cv',clientView);render();return}
+ if(e.target.dataset&&e.target.dataset.pay!==undefined){cfg.pay=cfg.pay||{};cfg.pay[e.target.dataset.pay]=e.target.type==='checkbox'?e.target.checked:e.target.value.trim();saveCfg();return}
+ if(e.target.id==='ss_on'||e.target.id==='ss_mins'){const c=ssCfg();c.on=$('#ss_on').checked;c.mins=+$('#ss_mins').value;ssSave(c);toast(c.on?'שומר המסך הופעל':'שומר המסך כובה');return}
  if(e.target.id==='g_add'&&e.target.files.length){addMedia([...e.target.files]);return}
  if(e.target.dataset&&e.target.dataset.sel!==undefined){const id=e.target.dataset.sel;e.target.checked?sel.add(id):sel.delete(id);document.querySelectorAll('[data-sel="'+id+'"]').forEach(x=>x.checked=e.target.checked);renderSelBar();return}
  if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
@@ -388,7 +414,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 async function enableLock(){const a=$('#lk_new').value.trim(),b=$('#lk_new2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('הקוד צריך להיות 4 עד 8 ספרות');return}if(a!==b){toast('הקודים לא זהים');return}
  let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('טביעת האצבע לא נרשמה. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה טביעת אצבע. הנעילה תעבוד עם קוד');
  LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם טביעת אצבע':'הנעילה הופעלה עם קוד')}
-function boot(){loaded=true;if(lockCfg()){const lm=loadMedia();showLock(true);lm.then(()=>{const o=document.getElementById('lockscr');if(o&&!o.classList.contains('withss')&&ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');const st=startSlides(bx);new MutationObserver((m,ob)=>{if(!o.isConnected){st();ob.disconnect()}}).observe(document.body,{childList:true})}})}else loadMedia();try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
+function boot(){loaded=true;setTimeout(checkApproval,600);addEventListener('hashchange',checkApproval);if(lockCfg()){const lm=loadMedia();showLock(true);lm.then(()=>{const o=document.getElementById('lockscr');if(o&&!o.classList.contains('withss')&&ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');const st=startSlides(bx);new MutationObserver((m,ob)=>{if(!o.isConnected){st();ob.disconnect()}}).observe(document.body,{childList:true})}})}else loadMedia();try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
 let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
