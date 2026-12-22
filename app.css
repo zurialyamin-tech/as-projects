@@ -116,7 +116,7 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 .note{font-size:14px;color:var(--mute)}
 /* the quote document */
 .doc{background:#fff;color:#121212;border:1px solid var(--rule);border-radius:4px;padding:0 0 18px;overflow:hidden}
-.doc .dh{background:#fff;border-bottom:4px solid #D4AF37;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.doc .dh{background:#000;color:#F1D27A;border-bottom:4px solid #D4AF37;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .doc .dh .drill{width:48px;height:52px}
 .doc .dh .bn{display:flex;gap:10px;align-items:center}
 .doc .dh b{font:900 22px Rubik,sans-serif;display:block}
@@ -195,3 +195,6 @@ nav.tabs button span{white-space:nowrap;font-size:13px}
 #lockscr.withss .lk img{max-width:200px}
 .gt.sel{outline:3px solid var(--y);outline-offset:-3px}
 .gt .ck2{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#000a;color:var(--y);font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.doc .dh .bn{flex:1 1 260px;min-width:0}
+.doc .dlogo{display:block;width:100%;max-width:380px;height:auto}
+.doc .dct{text-align:left;font-size:14px;color:#F1D27A;line-height:1.5}
