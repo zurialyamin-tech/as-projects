@@ -135,6 +135,7 @@ function settingsView(){const b=cfg.biz;
  <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
  <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
  <h2>חותמת וחתימה להצעה</h2><div class="row">${cfg.stamp?`<img src="${esc(cfg.stamp)}" alt="חותמת" style="height:70px;background:#fff;border-radius:6px">`:'<span class="note">עדיין לא הועלתה חותמת</span>'}<label class="btn ghost sm">העלאת תמונה<input type="file" accept="image/*" id="s_stamp" hidden></label>${cfg.stamp?'<button class="x" data-act="stampdel">הסר</button>':''}</div>
+ <h2>הדבקת נתונים מהאפליקציה הישנה</h2><p class="note">באפליקציה הישנה לחץ "העתקת כל הנתונים", ואז הדבק כאן בתיבה (לחיצה ארוכה ← הדבקה) ולחץ "שחזור".</p><textarea id="s_paste" rows="3" placeholder="לחיצה ארוכה כאן ← הדבקה"></textarea><div class="row" style="margin-top:8px"><button class="btn y sm" data-act="pasterestore">שחזור מהטקסט שהודבק</button></div>
  <h2>גיבוי ושחזור</h2><p class="note">הנתונים נשמרים בטלפון הזה. כדאי להוריד גיבוי מדי פעם.</p><div class="row"><button class="btn pri sm" data-act="backup">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ גיבוי<input type="file" accept=".json,.txt,application/json,text/plain,*/*" id="s_restore" hidden></label></div>`}
 
 /* picker sheet */
@@ -170,6 +171,7 @@ async function downloadFile(){const q=cur;let body=docHTML(q);for(const f of ['l
  const name=`${q.signature?'הזמנת עבודה':'הצעת מחיר'} ${q.no} ${(q.client.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'')}`.trim()+'.html';
  if(!dl){saveBlob(new Blob([html],{type:'text/html'}),name);toast('הקובץ ירד לתיקיית ההורדות');return}try{await dl.save({filename:name,data:new Blob([html],{type:'text/html'})});toast('הקובץ מוכן. אפשר לצרף אותו בוואטסאפ או במייל')}catch(e){if(e?.code!=='cancelled')toast('ההורדה לא הושלמה')}}
 
+function restoreText(t){try{const d=JSON.parse(String(t||'').trim());if(!d||!d.cfg||!Array.isArray(d.quotes))throw 0;cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),d.cfg);quotes=d.quotes;LS.set('as_cfg',cfg);LS.set('as_quotes',quotes);render();toast('הנתונים שוחזרו: '+quotes.length+' הצעות')}catch(x){toast('הטקסט לא תקין, נסה להעתיק שוב')}}
 function saveBlob(b,n){try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('ההורדה לא הושלמה')}}
 let pTimer=null;const savePricesSoon=()=>{clearTimeout(pTimer);pTimer=setTimeout(saveCfg,700)};
 
@@ -196,6 +198,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],
  if(a==='unsign'){cur.signature=null;cur.signedName='';cur.signedAt='';if(cur.status==='ok')cur.status='sent';await saveQuote(cur);render()}
  if(a==='file')downloadFile();
  if(a==='backup'){const d=new Date();saveBlob(new Blob([JSON.stringify({app:'as-projects',v:1,cfg,quotes})],{type:'application/json'}),'גיבוי א.ש. '+today()+'.json');toast('הגיבוי ירד לתיקיית ההורדות')}
+ if(a==='pasterestore'){restoreText($('#s_paste').value)}
  if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}
  if(a==='pay'){const amt=+$('#p_amt').value;if(!amt){toast('הכנס סכום');return}cur.payments=cur.payments||[];cur.payments.push({amount:amt,method:$('#p_m').value,date:$('#p_d').value||today()});await saveQuote(cur);toast('התשלום נרשם');render()}
  if(a==='padd'){cfg.prices.push(P(cat,'עבודה חדשה',"יח'",0));render();const ins=document.querySelectorAll('.pr input[data-pk=name]');ins[ins.length-1]?.select();savePricesSoon()}
@@ -212,7 +215,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
 document.addEventListener('change',e=>{if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
  if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
- if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!d.cfg||!Array.isArray(d.quotes))throw 0;cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),d.cfg);quotes=d.quotes;LS.set('as_cfg',cfg);LS.set('as_quotes',quotes);render();toast('הנתונים שוחזרו: '+quotes.length+' הצעות')}catch(x){toast('הקובץ לא תקין')}};fr.readAsText(e.target.files[0])}});
+ if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(fr.result);fr.readAsText(e.target.files[0])}});
 
 function boot(){loaded=true;render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
