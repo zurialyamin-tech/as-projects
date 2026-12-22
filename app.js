@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='6';
+const APP_VER='7';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -24,7 +24,9 @@ const norm=t=>String(t||'').replace(/["'״׳\-\/()]/g,' ').replace(/\s+/g,' ').t
 const findPrices=q=>{const w=norm(q).split(' ').filter(Boolean);return cfg.prices.filter(p=>{const h=norm(p.name+' '+p.cat);return w.every(x=>h.includes(x))})};
 const pickRows=(list,showCat)=>list.map(p=>`<button class="pick" data-add="${esc(p.id)}"><b>${esc(p.name)}${showCat?` <small style="color:var(--mute);font-weight:400">· ${esc(p.cat)}</small>`:''}</b><span>${ils(p.price)} / ${esc(p.unit)}</span></button>`).join('');
 const priceRows=(list,showCat)=>list.map(p=>`<div class="pr"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button>${showCat?`<small class="note" style="grid-column:1/-1;margin-top:-4px">${esc(p.cat)}</small>`:''}</div>`).join('');
-const catButtons=(attr)=>`<div class="catlist">${CATS.map(c=>`<button class="catbtn" ${attr}="${c}">${c}<span>${cfg.prices.filter(p=>p.cat===c).length} עבודות ←</span></button>`).join('')}</div>`;
+const cats=()=>{const base=(Array.isArray(cfg.cats)&&cfg.cats.length?cfg.cats:CATS).slice();cfg.prices.forEach(p=>{if(!base.includes(p.cat))base.push(p.cat)});return base};
+let catEdit=false;
+const catButtons=(attr)=>`<div class="catlist">${cats().map(c=>`<button class="catbtn" ${attr}="${esc(c)}">${esc(c)}<span>${cfg.prices.filter(p=>p.cat===c).length} עבודות ←</span></button>`).join('')}</div>`;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ils=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
@@ -50,9 +52,9 @@ function renderHead(){const b=cfg.biz;$('#bizName').textContent=b.name||'העס�
  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(view==='edit'&&b.dataset.go==='new'&&cur&&!quotes.some(x=>x.id===cur.id))))}
 
 function go(v,q,noPush){view=v;if(q!==undefined)cur=q;$('#bar').innerHTML='';if(!noPush)pushNav();render();window.scrollTo(0,0)}
-function pushNav(extra){try{history.pushState(Object.assign({v:view,cat,id:cur&&cur.id},extra||{}),'')}catch(e){}}
+function pushNav(extra){try{history.pushState(Object.assign({v:view,cat,id:cur&&cur.id,ce:catEdit},extra||{}),'')}catch(e){}}
 function closeSheet(){if(history.state&&history.state.sheet)history.back();else{document.querySelectorAll('.sheet').forEach(x=>x.remove());render()}}
-addEventListener('popstate',e=>{const sh=document.querySelector('.sheet');if(sh){sh.remove();render();return}const st=e.state||{v:'list'};let v=st.v||'list';if(v==='edit'||v==='doc'){if(!cur||cur.id!==st.id){const q=quotes.find(x=>x.id===st.id);if(q)cur=JSON.parse(JSON.stringify(q));else v='list'}}cat=st.cat??null;view=v;$('#bar').innerHTML='';render();window.scrollTo(0,0)});
+addEventListener('popstate',e=>{const sh=document.querySelector('.sheet');if(sh){sh.remove();render();return}const st=e.state||{v:'list'};let v=st.v||'list';if(v==='edit'||v==='doc'){if(!cur||cur.id!==st.id){const q=quotes.find(x=>x.id===st.id);if(q)cur=JSON.parse(JSON.stringify(q));else v='list'}}cat=st.cat??null;catEdit=!!st.ce;view=v;$('#bar').innerHTML='';render();window.scrollTo(0,0)});
 
 function render(){renderHead();const V=$('#view');
  if(view==='list')V.innerHTML=listView();
@@ -125,10 +127,11 @@ function mailLink(q){const c=calc(q),b=cfg.biz;const kind=q.signature?'הזמנ�
  const lines=[`שלום ${q.client.name||''},`,'',`מצורפת ${kind} מס' ${q.no}${q.title?' עבור '+q.title:''}.`,'',...q.items.map((i,n)=>`${n+1}) ${i.name}: ${ils2((+i.qty||0)*(+i.price||0))}`),'',cfg.exempt?'':`סה"כ לפני מע"מ: ${ils2(c.net)}`,cfg.exempt?'':`מע"מ ${cfg.vatRate}%: ${ils2(c.vat)}`,`סה"כ לתשלום: ${ils2(c.total)}`,'',q.signature?'תודה על האישור!':'לאישור, יש לחתום על ההצעה המצורפת ולהחזיר אליי, או להשיב למייל זה.','',`בברכה,`,`${b.owner}, ${b.name}`,b.phone].filter((l,i,a)=>l!==''||a[i-1]!=='');
  return`mailto:${encodeURIComponent(q.client.email||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(lines.join('\n'))}`}
 
-function pricesView(){if(!cat)return`<h1>המחירון שלי</h1><input id="psearch" class="search" type="search" placeholder="חיפוש בכל המחירון, למשל: החלפת" autocomplete="off"><div id="psres">${catButtons('data-cat')}</div>`;const list=cfg.prices.filter(p=>p.cat===cat);
+function pricesView(){if(!cat&&catEdit){const cs=cats();return`<h1>סידור תחומים</h1><p class="note" style="margin-top:-6px">החצים מזיזים תחום למעלה או למטה. אפשר גם לשנות שם, להוסיף תחום חדש, ולמחוק תחום ריק.</p><div class="plist">${cs.map((c,i)=>{const n=cfg.prices.filter(p=>p.cat===c).length;return`<div class="cr"><input data-catname="${i}" value="${esc(c)}"><button class="mv" data-cmove="${i}:-1" aria-label="למעלה" ${i?'':'disabled'}>▲</button><button class="mv" data-cmove="${i}:1" aria-label="למטה" ${i<cs.length-1?'':'disabled'}>▼</button>${n?`<span class="note">${n}</span>`:`<button class="x" data-cdel="${i}" aria-label="מחק">✕</button>`}</div>`}).join('')}</div><div class="row" style="margin-top:12px"><button class="btn y" data-act="cadd">+ תחום חדש</button><button class="btn pri" data-act="catdone">סיום</button></div>`}
+ if(!cat)return`<h1>המחירון שלי</h1><input id="psearch" class="search" type="search" placeholder="חיפוש בכל המחירון, למשל: החלפת" autocomplete="off"><div id="psres">${catButtons('data-cat')}</div><button class="btn ghost" style="margin-top:14px;width:100%" data-act="catedit">⇅ סידור תחומים</button>`;const list=cfg.prices.filter(p=>p.cat===cat);
  return`<button class="btn sm ghost back" data-cat="">→ כל התחומים</button><h1>${esc(cat)}</h1><button class="catbtn" style="background:#111;color:var(--y);margin-bottom:16px" data-act="quotecat">הצעת מחיר חדשה ב${esc(cat)}<span>+</span></button><p class="note" style="margin-top:-6px">מחירי בסיס כולל חומר ועבודה, לפני מע"מ (מה שמסומן "עבודה" הוא עבודה בלבד). אלה הערכות התחלתיות: עדכן לפי המחירים שלך, זה נשמר אוטומטית. בתוך כל הצעה אפשר לשנות מחיר לשורה.</p>
- <div class="pr note" style="border-bottom:2px solid var(--ink);padding-bottom:4px"><span>עבודה</span><span>יחידה</span><span>מחיר ₪</span><span></span></div>
- <div class="plist">${list.map(p=>`<div class="pr"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button></div>`).join('')}</div>
+ <div class="pr pm note" style="border-bottom:2px solid var(--ink);padding-bottom:4px"><span>עבודה</span><span>יחידה</span><span>מחיר ₪</span><span>סדר</span></div>
+ <div class="plist">${list.map((p,i)=>`<div class="pr pm"><input data-pid="${esc(p.id)}" data-pk="name" value="${esc(p.name)}"><input data-pid="${esc(p.id)}" data-pk="unit" value="${esc(p.unit)}"><input data-pid="${esc(p.id)}" data-pk="price" type="number" inputmode="decimal" value="${esc(p.price)}"><span class="mvs"><button class="mv" data-pmove="${esc(p.id)}:-1" aria-label="למעלה" ${i?'':'disabled'}>▲</button><button class="mv" data-pmove="${esc(p.id)}:1" aria-label="למטה" ${i<list.length-1?'':'disabled'}>▼</button><button class="x" data-pdel="${esc(p.id)}" aria-label="מחק">✕</button></span></div>`).join('')}</div>
  <button class="btn y" style="margin-top:12px" data-act="padd">+ עבודה חדשה ב${esc(cat)}</button>`}
 
 function settingsView(){const b=cfg.biz;
@@ -179,12 +182,15 @@ function restoreText(t){t=String(t||'');const i=t.indexOf('{'),j=t.lastIndexOf('
 function saveBlob(b,n){try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('ההורדה לא הושלמה')}}
 let pTimer=null;const savePricesSoon=()=>{clearTimeout(pTimer);pTimer=setTimeout(saveCfg,700)};
 
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
- if(d.go){if(d.go==='new')go('edit',newQuote());else go(d.go);return}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay],[data-pmove],[data-cmove],[data-cdel]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
+ if(d.go){catEdit=false;if(d.go==='new')go('edit',newQuote());else go(d.go);return}
  if(d.open){go('doc',JSON.parse(JSON.stringify(quotes.find(q=>q.id===d.open))));return}
  if(d.filt){filt=d.filt;render();return}
  if(d.cat!==undefined){if(!d.cat&&history.state&&history.state.cat){history.back();return}cat=d.cat||null;pushNav();render();window.scrollTo(0,0);return}
  if(d.del!==undefined){readEdit();cur.items.splice(+d.del,1);render();return}
+ if(d.pmove){const[id,dir]=d.pmove.split(':');const P=cfg.prices,i=P.findIndex(x=>x.id===id);if(i<0)return;let j=i+(+dir);while(j>=0&&j<P.length&&P[j].cat!==P[i].cat)j+=(+dir);if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];render();savePricesSoon();return}
+ if(d.cmove){const[i,dir]=d.cmove.split(':').map(Number);const cs=cats(),j=i+dir;if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];cfg.cats=cs;render();savePricesSoon();return}
+ if(d.cdel!==undefined){const cs=cats();cs.splice(+d.cdel,1);cfg.cats=cs;render();savePricesSoon();return}
  if(d.pdel){cfg.prices=cfg.prices.filter(p=>p.id!==d.pdel);render();savePricesSoon();return}
  if(d.status){cur.status=d.status;await saveQuote(cur);render();return}
  if(d.delpay!==undefined){cur.payments.splice(+d.delpay,1);await saveQuote(cur);render();return}
@@ -205,6 +211,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],
  if(a==='pasterestore'){restoreText($('#s_paste').value)}
  if(a==='stampdel'){delete cfg.stamp;saveCfg();render()}
  if(a==='pay'){const amt=+$('#p_amt').value;if(!amt){toast('הכנס סכום');return}cur.payments=cur.payments||[];cur.payments.push({amount:amt,method:$('#p_m').value,date:$('#p_d').value||today()});await saveQuote(cur);toast('התשלום נרשם');render()}
+ if(a==='catedit'){catEdit=true;pushNav();render();return}
+ if(a==='catdone'){catEdit=false;if(history.state&&history.state.catEdit===undefined)render();else render();return}
+ if(a==='cadd'){const cs=cats();let n='תחום חדש',k=2;while(cs.includes(n))n='תחום חדש '+(k++);cs.push(n);cfg.cats=cs;render();savePricesSoon();const ins=document.querySelectorAll('[data-catname]');ins[ins.length-1]?.select();return}
  if(a==='padd'){cfg.prices.push(P(cat,'עבודה חדשה',"יח'",0));render();const ins=document.querySelectorAll('.pr input[data-pk=name]');ins[ins.length-1]?.select();savePricesSoon()}
 });
 document.addEventListener('click',e=>{const w=e.target.closest('#wa,#mail');if(w&&cur&&cur.status==='draft'){cur.status='sent';saveQuote(cur)}});
@@ -217,7 +226,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
+ if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
  if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
  if(e.target.id==='s_restore'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>restoreText(fr.result);fr.readAsText(e.target.files[0])}});
 
