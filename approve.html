@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>אישור הצעת מחיר</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="אישור הצעת מחיר · א.ש. פרויקטים וגמרים">
+<meta property="og:image" content="https://zurialyamin-tech.github.io/as-projects/web/icon-512.png">
+<style>
+body{margin:0;min-height:100vh;background:#000;color:#fff;font:18px/1.6 Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+img{width:min(80vw,340px);height:auto;display:block;margin:0 auto 20px}
+.big{font-size:44px}
+h1{color:#F1D27A;font-size:24px;margin:6px 0}
+p{color:#ccc;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="box"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><div class="big">✅</div><h1>האישור נשלח</h1><p>תודה! בעל העסק יקבל את ההצעה החתומה.</p></div>
+<script>
+(function(){var m=location.hash.match(/#a=(.+)$/);if(!m)return;var owner=false;
+ try{var q=JSON.parse(localStorage.getItem('as_quotes')||'[]');var c=localStorage.getItem('as_cfg');owner=!!c&&Array.isArray(q)&&q.length>0}catch(e){}
+ if(owner){document.getElementById('box').innerHTML='<p>פותח את האפליקציה…</p>';location.replace('./#approve='+m[1])}
+ else{try{history.replaceState(null,'',location.pathname)}catch(e){}}
+})();
+</script>
+</body>
+</html>

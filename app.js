@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='21';
+const APP_VER='22';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -461,7 +461,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 async function enableLock(){const a=$('#lk_new').value.trim(),b=$('#lk_new2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('הקוד צריך להיות 4 עד 8 ספרות');return}if(a!==b){toast('הקודים לא זהים');return}
  let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('טביעת האצבע לא נרשמה. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה טביעת אצבע. הנעילה תעבוד עם קוד');
  LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם טביעת אצבע':'הנעילה הופעלה עם קוד')}
-function boot(){loaded=true;setTimeout(checkApproval,600);addEventListener('hashchange',checkApproval);if(lockCfg()){const lm=loadMedia();showLock(true);lm.then(()=>{const o=document.getElementById('lockscr');if(o&&!o.classList.contains('withss')&&ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');const st=startSlides(bx);new MutationObserver((m,ob)=>{if(!o.isConnected){st();ob.disconnect()}}).observe(document.body,{childList:true})}})}else loadMedia();try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
+
+/* private gate: a device with no business data can only enter by restoring the owner's backup */
+function hasOwnerData(){try{const c=localStorage.getItem('as_cfg'),q=JSON.parse(localStorage.getItem('as_quotes')||'[]');return !!c||(Array.isArray(q)&&q.length>0)||!!localStorage.getItem('as_owner')}catch(e){return true}}
+function showGate(){const o=document.createElement('div');o.id='lockscr';o.innerHTML=`<div class="lk"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><h2>אפליקציה פרטית</h2><p style="color:#ccc;margin:0 0 16px">אפליקציית הניהול של א.ש. פרויקטים וגמרים. הכניסה אפשרית רק לבעל העסק, עם קובץ הגיבוי או הנתונים מהאפליקציה.</p>
+ <label class="btn y" style="width:100%;min-height:50px">שחזור מקובץ גיבוי<input type="file" id="g_file" accept=".json,.txt,application/json,text/plain,*/*" hidden></label>
+ <textarea id="g_paste" rows="2" placeholder="או הדבק כאן את הנתונים שהועתקו" style="margin-top:12px;background:#111;color:#fff;border-color:#444"></textarea><button class="btn ghost" id="g_go" style="width:100%;margin-top:8px;color:#fff;border-color:#666">כניסה עם הנתונים שהודבקו</button><p id="g_err" style="color:#ff8a8a;min-height:22px"></p></div>`;
+ document.body.appendChild(o);document.body.style.overflow='hidden';
+ const tryIn=t=>{try{const d=JSON.parse(String(t||'').slice(String(t).indexOf('{'),String(t).lastIndexOf('}')+1));if(!d||!d.cfg||!Array.isArray(d.quotes))throw 0;localStorage.setItem('as_cfg',JSON.stringify(d.cfg));localStorage.setItem('as_quotes',JSON.stringify(d.quotes));localStorage.setItem('as_owner','1');location.reload()}catch(e){$('#g_err').textContent='הקובץ או הטקסט לא תקינים'}};
+ $('#g_file').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>tryIn(fr.result);fr.readAsText(f)};$('#g_go').onclick=()=>tryIn($('#g_paste').value)}
+function boot(){if(!hasOwnerData()){showGate();return}try{localStorage.setItem('as_owner','1')}catch(e){}loaded=true;setTimeout(checkApproval,600);addEventListener('hashchange',checkApproval);if(lockCfg()){const lm=loadMedia();showLock(true);lm.then(()=>{const o=document.getElementById('lockscr');if(o&&!o.classList.contains('withss')&&ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');const st=startSlides(bx);new MutationObserver((m,ob)=>{if(!o.isConnected){st();ob.disconnect()}}).observe(document.body,{childList:true})}})}else loadMedia();try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
 let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();

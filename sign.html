@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="web/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
 <style>
 body{padding-bottom:40px}
 .sbox{max-width:760px;margin:0 auto}
@@ -67,7 +67,7 @@ function setupSig(){const cv=$('#sg'),r=cv.getBoundingClientRect(),k=Math.min(2,
  cv.onpointerup=cv.onpointercancel=()=>{cur=null};$('#clr').onclick=()=>{x.clearRect(0,0,cv.width,cv.height);strokes=[]}}
 async function approve(){const nm=$('#nm').value.trim();if(!nm){toast('נא למלא שם');return}if(!strokes.length){toast('נא לחתום בתוך המסגרת');return}if(!$('#agree').checked){toast('נא לסמן שקראת ואישרת');return}
  const now=new Date(),at=String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+'/'+now.getFullYear()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
- const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'#approve='+await pack({i:D.i,n:D.n,tot:D.tot,nm,at,s:strokes});
+ const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'approve.html#a='+await pack({i:D.i,n:D.n,tot:D.tot,nm,at,s:strokes});
  const txt=`שלום ${D.b.o||''},\nאני ${nm}, מאשר/ת את הצעת המחיר מס' ${D.n}${D.t?' עבור '+D.t:''} על סך ${ils2(D.tot)}.\nחתמתי בתאריך ${at}.\n\nקישור האישור עם החתימה (לבעל העסק):\n${link}`;
  $('#signcard').innerHTML=`<div class="done"><div style="font-size:44px">✅</div><div class="big">תודה, ${esc(nm)}!</div><p>נפתח עכשיו וואטסאפ עם הודעת האישור. <b>לחץ/י "שליחה"</b> כדי שההצעה תגיע חתומה.</p><a class="btn y" style="width:100%" href="https://wa.me/${waPhone(D.b.p)}?text=${encodeURIComponent(txt)}">פתיחת וואטסאפ שוב</a></div>`;
  location.href=`https://wa.me/${waPhone(D.b.p)}?text=${encodeURIComponent(txt)}`}
