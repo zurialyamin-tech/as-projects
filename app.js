@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='10';
+const APP_VER='11';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -53,9 +53,9 @@ function renderHead(){const b=cfg.biz;$('#bizName').textContent=b.name||'העס�
  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===view||(view==='edit'&&b.dataset.go==='new'&&cur&&!quotes.some(x=>x.id===cur.id))))}
 
 function go(v,q,noPush){view=v;if(q!==undefined)cur=q;$('#bar').innerHTML='';if(!noPush)pushNav();render();window.scrollTo(0,0)}
-function pushNav(extra){try{history.pushState(Object.assign({v:view,cat,id:cur&&cur.id,ce:catEdit},extra||{}),'')}catch(e){}}
+function pushNav(extra){try{history.pushState(Object.assign({v:view,cat,id:cur&&cur.id,ce:catEdit,gc:gcat},extra||{}),'')}catch(e){}}
 function closeSheet(){if(history.state&&history.state.sheet)history.back();else{document.querySelectorAll('.sheet').forEach(x=>x.remove());render()}}
-addEventListener('popstate',e=>{const sh=document.querySelector('.sheet');if(sh){sh.remove();render();return}const st=e.state||{v:'list'};let v=st.v||'list';if(v==='edit'||v==='doc'){if(!cur||cur.id!==st.id){const q=quotes.find(x=>x.id===st.id);if(q)cur=JSON.parse(JSON.stringify(q));else v='list'}}cat=st.cat??null;catEdit=!!st.ce;view=v;$('#bar').innerHTML='';render();window.scrollTo(0,0)});
+addEventListener('popstate',e=>{const sh=document.querySelector('.sheet');if(sh){sh.remove();render();return}const st=e.state||{v:'list'};let v=st.v||'list';if(v==='edit'||v==='doc'){if(!cur||cur.id!==st.id){const q=quotes.find(x=>x.id===st.id);if(q)cur=JSON.parse(JSON.stringify(q));else v='list'}}cat=st.cat??null;catEdit=!!st.ce;gcat=st.gc??null;view=v;$('#bar').innerHTML='';render();window.scrollTo(0,0)});
 
 function render(){renderHead();const V=$('#view');
  if(view==='list')V.innerHTML=listView();
@@ -63,6 +63,7 @@ function render(){renderHead();const V=$('#view');
  else if(view==='doc')V.innerHTML=docView();
  else if(view==='prices')V.innerHTML=pricesView();
  else if(view==='settings')V.innerHTML=settingsView();
+ else if(view==='gallery')V.innerHTML=galleryView();
  if(view==='edit')renderBar();if(view==='prices')renderSelBar()}
 function renderSelBar(){$('#bar').innerHTML=sel.size?`<div class="totbar pad"><div class="wrap"><div>נבחרו <b class="num">${sel.size}</b> עבודות<br><button class="x" style="color:var(--y)" data-act="selclear">ניקוי הסימון</button></div><button class="btn" data-act="selquote">צור הצעת מחיר ←</button></div></div>`:''}
 
@@ -73,7 +74,7 @@ function listView(){
  const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
  if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
  return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div>
- <div class="chips" style="margin:14px 0 10px">${Object.entries(F).map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
+ <div class="chips eq4" style="margin:14px 0 10px">${Object.entries(F).map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
  <div class="qlist">${qs.map(q=>{const c=calc(q),s=STATUS[q.status]||STATUS.draft;return`<button class="q" data-open="${esc(q.id)}"><b>${esc(q.client.name||'לקוח ללא שם')}</b><span class="amt">${ils(c.total)}</span><span class="meta">#${q.no} · ${esc(q.title||q.client.address||'')} · ${fdate(q.date)}</span><span class="st ${s[1]}">${s[0]}</span>${['ok','work','done'].includes(q.status)&&c.bal>0.5?`<span class="meta" style="grid-column:1/-1">נותר לגבייה ${ils(c.bal)}</span>`:''}</button>`}).join('')||'<p class="note">אין עבודות בסינון הזה.</p>'}</div>`}
 
 function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
@@ -88,7 +89,7 @@ function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
  <label><small>יחידה</small><input data-i="${i}" data-k="unit" value="${esc(it.unit)}"></label>
  <label><small>מחיר ליח'</small><input data-i="${i}" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(it.price)}"></label>
  <div><span class="lt" id="lt${i}">${ils((+it.qty||0)*(+it.price||0))}</span><br><button class="x" data-del="${i}">הסר</button></div></div>`).join('')||'<p class="note">עדיין אין שורות. הוסף מהמחירון או שורה חופשית.</p>'}</div>
- <div class="row" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
+ <div class="btngrid g3" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
  <h2>הנחה והערות</h2>
  <div class="grid2"><label class="f">הנחה בש"ח (לפני מע"מ)<input id="q_disc" type="number" inputmode="decimal" value="${esc(q.discount||'')}"></label></div>
  <label class="f">הערות ללקוח<textarea id="q_notes" rows="3" placeholder="למשל: החומרים על חשבון הלקוח">${esc(q.notes)}</textarea></label>
@@ -110,11 +111,11 @@ function docHTML(q){const b=cfg.biz,c=calc(q),signed=!!q.signature;
 
 function docView(){const q=cur,c=calc(q),s=STATUS[q.status]||STATUS.draft,acc=['ok','work','done'].includes(q.status);
  return`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><button class="btn sm ghost" data-go="list">→ חזרה</button><span class="st ${s[1]}" style="font-size:14px">${s[0]}</span></div>
- <div class="row noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="sign">החתמת הלקוח</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
+ <div class="btngrid g2 noprint" style="margin-bottom:14px">${q.signature?'':`<button class="btn y" data-act="sign">החתמת הלקוח</button>`}<a class="btn pri" id="mail" href="${mailLink(q)}" target="_blank" rel="noopener">שליחה במייל</a><a class="btn pri" id="wa" href="${waLink(q)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn ghost" data-act="file">הורדת קובץ</button><button class="btn ghost" data-act="edit">עריכה</button></div>
  <p class="note noprint" style="margin:-6px 0 12px">לשליחה במייל עם המסמך: לחץ קודם "הורדת קובץ", ואז "שליחה במייל" וצרף את הקובץ למייל.${q.client.email?'':' חסר אימייל של הלקוח, אפשר להוסיף בעריכה.'}</p>
  ${docHTML(q)}
  <div class="noprint">
- <h2>מצב העבודה</h2><div class="chips" style="flex-wrap:wrap">${Object.entries(STATUS).map(([k,v])=>`<button class="chip ${q.status===k?'on':''}" data-status="${k}">${v[0]}</button>`).join('')}</div>
+ <h2>מצב העבודה</h2><div class="chips eq3">${Object.entries(STATUS).map(([k,v])=>`<button class="chip ${q.status===k?'on':''}" data-status="${k}">${v[0]}</button>`).join('')}</div>
  ${acc?`<h2>תשלומים</h2><div class="bal"><div><span>סה"כ</span><b>${ils(c.total)}</b></div><div><span>שולם</span><b style="color:var(--ok)">${ils(c.paid)}</b></div><div><span>יתרה</span><b style="color:${c.bal>0.5?'var(--bad)':'var(--ok)'}">${ils(c.bal)}</b></div></div>
  ${(q.payments||[]).map((p,i)=>`<div class="pay"><span>${fdate(p.date)} · ${esc(p.method)}</span><b>${ils(p.amount)}</b><button class="x" data-delpay="${i}">הסר</button></div>`).join('')}
  <div class="card" style="margin-top:10px"><div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">סכום<input id="p_amt" type="number" inputmode="decimal"></label><label class="f">אמצעי<select id="p_m"><option>העברה</option><option>מזומן</option><option>צ'ק</option><option>ביט</option><option>אשראי</option></select></label><label class="f">תאריך<input id="p_d" type="date" value="${today()}"></label></div><button class="btn pri sm" data-act="pay">רשום תשלום</button></div>
@@ -216,6 +217,43 @@ function openVoice(){readEdit();const sh=document.createElement('div');sh.classN
   if(t.dataset.vun!==undefined){const r=rows[+t.dataset.vun];r.m=null;r.price=0;r.free=true;drawRev()}});
  drawIn();document.body.appendChild(sh);pushNav({sheet:1})}
 
+
+/* gallery: photos and videos per category, stored on this device (IndexedDB) */
+let gcat=null,media=[];
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('as-media',1);r.onupgradeneeded=()=>{r.result.createObjectStore('m',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idbDo=(mode,fn)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('m',mode),st=t.objectStore('m');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}));
+const idbGet=id=>idbDo('readonly',st=>st.get(id));
+function loadMedia(){return idbDo('readonly',st=>st.getAll()).then(all=>{media=(all||[]).map(x=>({id:x.id,cat:x.cat,type:x.type,name:x.name,thumb:x.thumb,created:x.created})).sort((a,b)=>a.created-b.created);if(view==='gallery')render()}).catch(()=>{})}
+const galCount=c=>media.filter(m=>m.cat===c).length;
+function galleryView(){if(!gcat)return`<h1>גלריה</h1><p class="note" style="margin:-6px 0 12px">תמונות וסרטונים של עבודות לפי תחום, להצגה ללקוח. נשמרים בטלפון הזה.</p><div class="catlist">${cats().map(c=>`<button class="catbtn" data-gcat="${esc(c)}">${esc(c)}<span>${galCount(c)} קבצים ←</span></button>`).join('')}</div>`;
+ const list=media.filter(m=>m.cat===gcat);
+ return`<button class="btn sm ghost back" data-gcat="">→ כל התחומים</button><h1>${esc(gcat)}</h1><label class="gadd">＋ הוספת תמונות וסרטונים<input type="file" id="g_add" accept="image/*,video/*" multiple hidden></label>
+ ${list.length?`<div class="gal">${list.map((m,i)=>`<button class="gt" data-gview="${i}" aria-label="${esc(m.name)}">${m.thumb?`<img src="${esc(m.thumb)}" alt="">`:''}${m.type==='video'?'<span class="pl">▶</span>':''}</button>`).join('')}</div>`:'<p class="note" style="text-align:center;margin-top:24px">עדיין אין כאן תמונות. לחץ על "הוספת תמונות וסרטונים".</p>'}`}
+function imgToJpeg(file,max,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+const blobUrl=b=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});
+function videoThumb(file){return new Promise(ok=>{const u=URL.createObjectURL(file),v=document.createElement('video');let done=false;const fin=x=>{if(done)return;done=true;URL.revokeObjectURL(u);ok(x)};v.muted=true;v.playsInline=true;v.preload='metadata';
+ v.onloadeddata=()=>{try{v.currentTime=Math.min(.5,(v.duration||1)/2)}catch(e){fin('')}};v.onseeked=()=>{try{const k=360/Math.max(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',.7))}catch(e){fin('')}};v.onerror=()=>fin('');setTimeout(()=>fin(''),6000);v.src=u})}
+async function addMedia(files){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}let n=0;toast('שומר '+files.length+' קבצים…');
+ for(const f of files){try{const isV=f.type.startsWith('video');let blob=f,thumb='';if(isV){thumb=await videoThumb(f)}else{blob=await imgToJpeg(f,1800,.85);thumb=await blobUrl(await imgToJpeg(f,360,.7))}
+  const rec={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cat:gcat,type:isV?'video':'image',name:f.name||'קובץ',thumb,blob,created:Date.now()};
+  await idbDo('readwrite',st=>st.put(rec));media.push({id:rec.id,cat:rec.cat,type:rec.type,name:rec.name,thumb,created:rec.created});n++}catch(e){toast('קובץ אחד לא נשמר')}}
+ render();toast('נשמרו '+n+' קבצים')}
+function openViewer(start){const list=media.filter(m=>m.cat===gcat);const sh=document.createElement('div');sh.className='sheet viewer';const urls=[];let idx=start,sure=false;
+ sh.innerHTML=`<div class="vt"><button data-close>✕ סגירה</button><span style="display:flex;gap:8px"><button data-vshare>שליחה ללקוח</button><button data-vdelm>🗑</button></span></div><div class="vw">${list.map((m,i)=>`<div class="sl" data-i="${i}"></div>`).join('')}</div><div class="vc"></div>`;
+ document.body.appendChild(sh);pushNav({sheet:1});const vw=sh.querySelector('.vw'),vc=sh.querySelector('.vc');
+ const load=async i=>{const sl=vw.children[i];if(!sl||sl.dataset.l)return;sl.dataset.l=1;const r=await idbGet(list[i].id);if(!r)return;const u=URL.createObjectURL(r.blob);urls.push(u);sl.innerHTML=r.type==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="">`};
+ const upd=()=>{idx=Math.round(Math.abs(vw.scrollLeft)/vw.clientWidth);vc.textContent=(idx+1)+' / '+list.length;[idx-1,idx,idx+1].forEach(i=>i>=0&&i<list.length&&load(i));sh.querySelectorAll('video').forEach((v,k)=>{if(v.closest('.sl').dataset.i!=idx)v.pause()});sure=false;sh.querySelector('[data-vdelm]').textContent='🗑'};
+ vw.addEventListener('scroll',()=>{clearTimeout(vw._t);vw._t=setTimeout(upd,80)});
+ requestAnimationFrame(()=>{vw.children[start]&&vw.children[start].scrollIntoView({inline:'center'});upd()});
+ sh.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const d=(e.key==='ArrowLeft')?1:-1;const t=vw.children[idx+d];t&&t.scrollIntoView({behavior:'smooth',inline:'center'})}});
+ const cleanup=()=>urls.forEach(u=>URL.revokeObjectURL(u));new MutationObserver((m,o)=>{if(!sh.isConnected){cleanup();o.disconnect()}}).observe(document.body,{childList:true});
+ sh.addEventListener('click',async e=>{const t=e.target.closest('[data-close],[data-vshare],[data-vdelm]');if(!t)return;
+  if(t.dataset.close!==undefined){closeSheet();return}
+  const m=list[idx];if(!m)return;
+  if(t.dataset.vshare!==undefined){try{const r=await idbGet(m.id);const ext=r.type==='video'?(r.blob.type.split('/')[1]||'mp4'):'jpg';const f=new File([r.blob],(gcat+' '+(idx+1)+'.'+ext).replace(/[^\p{L}\p{N} ._-]/gu,''),{type:r.blob.type||(r.type==='video'?'video/mp4':'image/jpeg')});
+   if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:cfg.biz.name,text:cfg.biz.name+' · '+gcat});else{saveBlob(f,f.name);toast('הקובץ ירד, אפשר לצרף אותו בוואטסאפ')}}catch(x){if(x&&x.name!=='AbortError')toast('השליחה לא הצליחה')}return}
+  if(t.dataset.vdelm!==undefined){if(!sure){sure=true;t.textContent='למחוק? לחץ שוב';return}await idbDo('readwrite',st=>st.delete(m.id));media=media.filter(x=>x.id!==m.id);toast('נמחק');closeSheet()}})}
+
 /* signature */
 function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${cur.no}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
@@ -241,8 +279,10 @@ function restoreText(t){t=String(t||'');const i=t.indexOf('{'),j=t.lastIndexOf('
 function saveBlob(b,n){try{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('ההורדה לא הושלמה')}}
 let pTimer=null;const savePricesSoon=()=>{clearTimeout(pTimer);pTimer=setTimeout(saveCfg,700)};
 
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay],[data-pmove],[data-cmove],[data-cdel]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
- if(d.go){catEdit=false;pedit=false;if(d.go==='new')go('edit',newQuote());else go(d.go);return}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat],[data-gview],[data-go],[data-act],[data-open],[data-filt],[data-cat],[data-del],[data-pdel],[data-status],[data-delpay],[data-pmove],[data-cmove],[data-cdel]');if(!t||t.closest('.sheet'))return;const d=t.dataset;
+ if(d.gcat!==undefined){if(!d.gcat&&history.state&&history.state.gc){history.back();return}gcat=d.gcat||null;pushNav({gc:gcat});render();window.scrollTo(0,0);return}
+ if(d.gview!==undefined){openViewer(+d.gview);return}
+ if(d.go){catEdit=false;pedit=false;if(d.go==='gallery')gcat=null;if(d.go==='new')go('edit',newQuote());else go(d.go);return}
  if(d.open){go('doc',JSON.parse(JSON.stringify(quotes.find(q=>q.id===d.open))));return}
  if(d.filt){filt=d.filt;render();return}
  if(d.cat!==undefined){pedit=false;if(!d.cat&&history.state&&history.state.cat){history.back();return}cat=d.cat||null;pushNav();render();window.scrollTo(0,0);return}
@@ -292,7 +332,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.b){cfg.biz[d.b]=t.value;renderHead();savePricesSoon()}
  if(t.id==='s_vat'){cfg.vatRate=+t.value||0;savePricesSoon()}
  if(t.id==='s_terms'){cfg.terms=t.value;savePricesSoon()}});
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.sel!==undefined){const id=e.target.dataset.sel;e.target.checked?sel.add(id):sel.delete(id);document.querySelectorAll('[data-sel="'+id+'"]').forEach(x=>x.checked=e.target.checked);renderSelBar();return}
+document.addEventListener('change',e=>{if(e.target.id==='g_add'&&e.target.files.length){addMedia([...e.target.files]);return}
+ if(e.target.dataset&&e.target.dataset.sel!==undefined){const id=e.target.dataset.sel;e.target.checked?sel.add(id):sel.delete(id);document.querySelectorAll('[data-sel="'+id+'"]').forEach(x=>x.checked=e.target.checked);renderSelBar();return}
  if(e.target.dataset&&e.target.dataset.catname!==undefined){const cs=cats(),i=+e.target.dataset.catname,old=cs[i],nw=e.target.value.trim();if(!nw||cs.includes(nw)&&nw!==old){e.target.value=old;toast('שם לא תקין או שכבר קיים');return}cs[i]=nw;cfg.cats=cs;cfg.prices.forEach(p=>{if(p.cat===old)p.cat=nw});saveCfg();toast('השם עודכן');return}
  if(e.target.id==='s_ex'){cfg.exempt=e.target.value==='1';saveCfg()}
  if(e.target.id==='s_stamp'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,500/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.stamp=c.toDataURL('image/jpeg',.85);saveCfg();render();toast('החותמת נשמרה')};im.src=fr.result};fr.readAsDataURL(e.target.files[0])}
@@ -319,7 +360,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 async function enableLock(){const a=$('#lk_new').value.trim(),b=$('#lk_new2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('הקוד צריך להיות 4 עד 8 ספרות');return}if(a!==b){toast('הקודים לא זהים');return}
  let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('טביעת האצבע לא נרשמה. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה טביעת אצבע. הנעילה תעבוד עם קוד');
  LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם טביעת אצבע':'הנעילה הופעלה עם קוד')}
-function boot(){loaded=true;if(lockCfg())showLock(true);try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
+function boot(){loaded=true;loadMedia();if(lockCfg())showLock(true);try{history.replaceState({v:'list',cat:null},'')}catch(e){}render()}
 cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),LS.get('as_cfg',{}));quotes=LS.get('as_quotes',[]);
 let started=false;const fallback=setTimeout(()=>{if(!started){started=true;boot()}},4000);
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();

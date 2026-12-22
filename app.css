@@ -78,7 +78,7 @@ label.f input,label.f textarea,label.f select{margin-top:3px;color:var(--ink)}
 .totbar b{font:800 22px Rubik,sans-serif;white-space:nowrap}
 .totbar .btn{border-color:var(--y);background:var(--y);color:var(--yink)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--rule);z-index:6;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav.tabs button{background:none;border:0;color:var(--mute);font:600 14px Assistant,sans-serif;height:64px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 nav.tabs button.on{color:var(--ink)}
@@ -158,3 +158,27 @@ canvas.sig{width:100%;height:190px;border:1.5px dashed var(--ink);border-radius:
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;margin-top:6px}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 6px}
 .ck input{width:20px;height:20px;margin:0;accent-color:var(--y)}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.gt{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft);border:0;padding:0;cursor:pointer}
+.gt img{width:100%;height:100%;object-fit:cover;display:block}
+.gt .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 1px 6px #000}
+.gadd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:2px dashed var(--y);border-radius:12px;color:var(--ink);font-weight:700;cursor:pointer;margin-top:10px}
+.sheet.viewer{background:#000;align-items:stretch}
+.viewer .vw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;height:100%;scrollbar-width:none}
+.viewer .sl{flex:0 0 100%;min-width:0;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
+.viewer .sl img,.viewer .sl video{max-width:100%;max-height:100%;object-fit:contain}
+.viewer .vt{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:linear-gradient(#000c,#0000);z-index:2}
+.viewer .vt button{background:#0008;color:#fff;border:1px solid #fff5;border-radius:10px;min-height:42px;padding:0 14px;font:600 15px Assistant,sans-serif;cursor:pointer}
+.viewer .vc{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ccc;font-size:14px}
+.chips.eq4,.chips.eq3{display:grid;gap:6px;overflow:visible}
+.chips.eq4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.chips.eq3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips.eq4 .chip,.chips.eq3 .chip{border-radius:10px;padding:8px 4px;min-height:44px;white-space:normal;line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center}
+.btngrid{display:grid;gap:8px}
+.btngrid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btngrid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.btngrid .btn{width:100%;padding:0 8px;min-height:48px;line-height:1.2;text-align:center;white-space:normal}
+.btngrid .btn:last-child:nth-child(odd){grid-column:1/-1}
+.btngrid.g3 .btn:last-child:nth-child(odd){grid-column:auto}
+nav.tabs button span{white-space:nowrap;font-size:13px}
+@media(min-width:700px){.btngrid.g2{grid-template-columns:repeat(3,minmax(0,1fr))}.btngrid.g2 .btn:last-child:nth-child(odd){grid-column:auto}}
