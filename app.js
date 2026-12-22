@@ -16,7 +16,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='19';
+const APP_VER='20';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -102,7 +102,7 @@ function listView(){
 
 function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
  return`<div class="row" style="justify-content:space-between"><h1 style="margin:0">${isNew?'הצעה חדשה':'עריכת הצעה'} <span style="color:var(--mute);font-size:.6em">#${q.no}</span></h1>${isNew?'':`<button class="btn sm ghost" data-act="view">לתצוגת ההצעה</button>`}</div>
- <h2>הלקוח</h2>
+ <div class="row" style="justify-content:space-between;margin:24px 0 10px"><h2 style="margin:0">הלקוח</h2>${("contacts" in navigator&&"ContactsManager" in window)?'<button class="btn y sm" data-act="pickcontact">📇 בחירה מאנשי הקשר</button>':''}</div>
  <div class="grid2"><label class="f">שם הלקוח<input id="c_name" value="${esc(q.client.name)}" autocomplete="off"></label><label class="f">טלפון<input id="c_phone" type="tel" inputmode="tel" value="${esc(q.client.phone)}"></label><label class="f">אימייל של הלקוח<input id="c_email" type="email" inputmode="email" value="${esc(q.client.email||'')}"></label>
  <label class="f">כתובת העבודה<input id="c_addr" value="${esc(q.client.address)}"></label><label class="f">נושא העבודה<input id="q_title" value="${esc(q.title)}" placeholder="למשל: שיפוץ אמבטיה"></label>
  <label class="f">תאריך<input id="q_date" type="date" value="${esc(q.date)}"></label></div>
@@ -384,6 +384,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  const a=d.act;
  if(a==='new')go('edit',newQuote());
  if(a==='sample'){const q=newQuote();Object.assign(q,{title:'שיפוץ חדר רחצה',client:{name:'משפחת לוי (דוגמה)',phone:'050-0000000',address:'הרימון 12, מודיעין'},items:[{name:'הריסה ופינוי פסולת',unit:'קוב',qty:3,price:450},{name:'נקודת מים חדשה',unit:'נקודה',qty:3,price:650},{name:'התקנת אסלה תלויה',unit:"יח'",qty:1,price:1200},{name:'חיפוי קירות (עבודה)',unit:'מ"ר',qty:22,price:180},{name:'תקרת גבס',unit:'מ"ר',qty:5,price:240},{name:'נקודת תאורה',unit:'נקודה',qty:2,price:200}],discount:300,status:'sent'});await saveQuote(q);go('doc',JSON.parse(JSON.stringify(q)))}
+ if(a==='pickcontact'){(async()=>{try{const props=await navigator.contacts.getProperties().catch(()=>['name','tel']);const want=['name','tel','email','address'].filter(x=>props.includes(x));const r=await navigator.contacts.select(want,{multiple:false});if(!r||!r.length)return;const c=r[0];
+  const fix=t=>{let d=String(t||'').replace(/[^\d+]/g,'');if(d.startsWith('+972'))d='0'+d.slice(4);else if(d.startsWith('972')&&d.length>10)d='0'+d.slice(3);return d.length===10?d.slice(0,3)+'-'+d.slice(3):d};
+  const set=(id,v)=>{const el=$('#'+id);if(el&&v)el.value=v};set('c_name',(c.name||[])[0]);set('c_phone',fix((c.tel||[])[0]));set('c_email',(c.email||[])[0]);
+  const ad=(c.address||[])[0];if(ad){const line=[(ad.addressLine||[]).join(' '),ad.city].filter(Boolean).join(', ');set('c_addr',line)}
+  readEdit();toast('פרטי הלקוח מולאו')}catch(e){if(e&&e.name!=='InvalidStateError')toast('לא ניתן לפתוח את אנשי הקשר')}})();return}
  if(a==='pick')openPicker();
  if(a==='voice')openVoice();
  if(a==='quotecat'){const c=cat;go('edit',newQuote());openPicker(c)}
