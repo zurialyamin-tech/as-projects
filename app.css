@@ -201,3 +201,15 @@ nav.tabs button span{white-space:nowrap;font-size:13px}
 .doc .dct{text-align:left;font-size:14px;color:#F1D27A;line-height:1.5}
 #printbox{display:none}
 @media print{body.printing>*:not(#printbox){display:none!important}body.printing #printbox{display:block!important}body.printing{background:#fff!important;padding:0!important}}
+.cbox{border:1px solid var(--rule);border-radius:12px;padding:12px;margin-bottom:10px}
+.cbox h3{margin:0 0 8px;font:700 16px Rubik,sans-serif}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:4px}
+.wrow b{align-self:center;font-size:14px;white-space:nowrap}
+.wrow label.f{margin-bottom:6px}
+.wrow:has([data-ok]){grid-template-columns:auto repeat(3,minmax(0,1fr)) auto}
+.cres{border:2px solid var(--y);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--y) 8%,transparent)}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.crow input{width:20px;height:20px;margin:0;accent-color:var(--y)}
+.crow b{font:800 20px Rubik,sans-serif;white-space:nowrap}
+.crow small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.crow:has(input[hidden]){grid-template-columns:minmax(0,1fr) auto}

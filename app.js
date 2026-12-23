@@ -17,7 +17,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='26';
+const APP_VER='27';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done'],cancel:['לא רלוונטית · בארכיון','cancel']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -97,7 +97,7 @@ function listView(){
  const inF=q=>(filt==='all'&&!['done','cancel'].includes(q.status))||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&['done','cancel'].includes(q.status));
  const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
  if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
- return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div>
+ return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><div class="row"><button class="btn ghost sm" data-act="calc">📐 מחשבון</button><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div></div>
  <div class="chips eq4" style="margin:14px 0 10px">${Object.entries(F).map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
  <div class="qlist">${qs.map(q=>{const c=calc(q),s=STATUS[q.status]||STATUS.draft;return`<button class="q" data-open="${esc(q.id)}"><b>${esc(q.client.name||'לקוח ללא שם')}</b><span class="amt">${ils(c.total)}</span><span class="meta">#${esc(q.no)} · ${esc(q.title||q.client.address||'')} · ${fdate(q.date)}</span><span class="st ${s[1]}">${s[0]}</span>${['ok','work','done'].includes(q.status)&&c.bal>0.5?`<span class="meta" style="grid-column:1/-1">נותר לגבייה ${ils(c.bal)}</span>`:''}</button>`}).join('')||'<p class="note">אין עבודות בסינון הזה.</p>'}</div>`}
 
@@ -113,7 +113,7 @@ function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
  <label><small>יחידה</small><input data-i="${i}" data-k="unit" value="${esc(it.unit)}"></label>
  <label><small>מחיר ליח'</small><input data-i="${i}" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(it.price)}"></label>
  <div><span class="lt" id="lt${i}">${ils((+it.qty||0)*(+it.price||0))}</span><br><button class="x" data-del="${i}">הסר</button></div></div>`).join('')||'<p class="note">עדיין אין שורות. הוסף מהמחירון או שורה חופשית.</p>'}</div>
- <div class="btngrid g3" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
+ <div class="btngrid g3" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="calc">📐 מחשבון מידות</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
  <h2>הנחה והערות</h2>
  <div class="grid2"><label class="f">הנחה בש"ח (לפני מע"מ)<input id="q_disc" type="number" inputmode="decimal" value="${esc(q.discount||'')}"></label></div>
  <label class="f">הערות ללקוח<textarea id="q_notes" rows="3" placeholder="למשל: החומרים על חשבון הלקוח">${esc(q.notes)}</textarea></label>
@@ -312,6 +312,38 @@ function openSSPicker(){const sh=document.createElement('div');sh.className='she
  draw();document.body.appendChild(sh);pushNav({sheet:1});
  sh.addEventListener('click',e=>{const t=e.target.closest('[data-close],[data-ssid]');if(e.target===sh||t&&t.dataset.close!==undefined){closeSheet();return}if(!t)return;const id=t.dataset.ssid;set.has(id)?set.delete(id):set.add(id);const c2=ssCfg();c2.ids=[...set];ssSave(c2);const y=sh.querySelector('.in').scrollTop;draw();sh.querySelector('.in').scrollTop=y})}
 
+
+/* measurement calculator: floor, walls (any number), openings, waste; can add result to the quote */
+let CALC=null;
+function openCalc(inQuote){if(inQuote)readEdit();if(!CALC)CALC={L:'',W:'',H:'2.6',walls:[{l:'',h:''},{l:'',h:''},{l:'',h:''},{l:'',h:''}],ops:[],waste:'10',pick:'floor'};
+ const sh=document.createElement('div');sh.className='sheet';const n=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>0?x:0};const f2=x=>(Math.round(x*100)/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+ const res=()=>{const c=CALC,floor=n(c.L)*n(c.W),walls=c.walls.reduce((a,w)=>a+n(w.l)*(n(w.h)||n(c.H)),0),ops=c.ops.reduce((a,o)=>a+n(o.w)*n(o.h)*(n(o.q)||1),0),wn=Math.max(0,walls-ops),wp=1+n(c.waste)/100,per=2*(n(c.L)+n(c.W));return{floor,walls,ops,wn,per,wp,tot:floor+wn}};
+ const draw=()=>{const c=CALC;sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">📐 מחשבון מידות</h2><button class="btn sm pri" data-close>סגירה</button></div>
+ <div class="cbox"><h3>רצפה</h3><div class="grid3"><label class="f">אורך (מ')<input data-c="L" inputmode="decimal" value="${esc(c.L)}"></label><label class="f">רוחב (מ')<input data-c="W" inputmode="decimal" value="${esc(c.W)}"></label><label class="f">גובה תקרה (מ')<input data-c="H" inputmode="decimal" value="${esc(c.H)}"></label></div>
+ <button class="x" style="color:var(--ink)" data-cfill>↓ מילוי 4 קירות לפי מידות הרצפה</button></div>
+ <div class="cbox"><h3>קירות</h3>${c.walls.map((w,i)=>`<div class="wrow"><b>קיר ${i+1}</b><label class="f">אורך (מ')<input data-wi="${i}" data-wk="l" inputmode="decimal" value="${esc(w.l)}"></label><label class="f">גובה (מ')<input data-wi="${i}" data-wk="h" inputmode="decimal" placeholder="${esc(c.H||'')}" value="${esc(w.h)}"></label><button class="x" data-wdel="${i}" aria-label="הסר קיר">✕</button></div>`).join('')}
+ <button class="btn ghost sm" data-wadd>+ הוספת קיר</button></div>
+ <div class="cbox"><h3>פתחים להפחתה (דלתות, חלונות)</h3>${c.ops.map((o,i)=>`<div class="wrow"><b>${i+1}</b><label class="f">רוחב<input data-oi="${i}" data-ok="w" inputmode="decimal" value="${esc(o.w)}"></label><label class="f">גובה<input data-oi="${i}" data-ok="h" inputmode="decimal" value="${esc(o.h)}"></label><label class="f">כמות<input data-oi="${i}" data-ok="q" inputmode="numeric" value="${esc(o.q)}"></label><button class="x" data-odel="${i}" aria-label="הסר">✕</button></div>`).join('')||'<p class="note" style="margin:0 0 8px">אין פתחים.</p>'}
+ <div class="row"><button class="btn ghost sm" data-oadd="0.8x2.1">+ דלת</button><button class="btn ghost sm" data-oadd="1.2x1.2">+ חלון</button></div></div>
+ <div class="cbox"><label class="f" style="max-width:200px">פחת להזמנת חומר (%)<input data-c="waste" inputmode="decimal" value="${esc(c.waste)}"></label></div>
+ <div id="cres" class="cres"></div></div>`;showRes()};
+ const showRes=()=>{const r=res(),c=CALC,el=sh.querySelector('#cres');if(!el)return;const row=(k,lbl,v,extra)=>`<label class="crow"><input type="radio" name="cpick" value="${k}" ${c.pick===k?'checked':''} ${inQuote?'':'hidden'}><span>${lbl}</span><b>${f2(v)} מ"ר</b>${extra?`<small>${extra}</small>`:''}</label>`;
+  el.innerHTML=`<h3 style="margin:0 0 6px">תוצאה</h3>${row('floor','רצפה',r.floor,r.per?'היקף '+f2(r.per)+' מ\' · עם פחת '+f2(r.floor*r.wp)+' מ"ר':'')}${row('walls','קירות נטו',r.wn,'ברוטו '+f2(r.walls)+' פחות פתחים '+f2(r.ops)+' · עם פחת '+f2(r.wn*r.wp)+' מ"ר')}${row('tot','רצפה + קירות',r.tot,'עם פחת '+f2(r.tot*r.wp)+' מ"ר')}
+  ${inQuote?`<label class="ck" style="margin-top:8px"><input type="checkbox" id="c_wp" ${c.useWaste?'checked':''}> להוסיף לכמות גם את הפחת</label><input id="c_s" class="search" type="search" placeholder="חפש עבודה מהמחירון, למשל: ריצוף" autocomplete="off" style="margin:8px 0" value="${esc(c.q||'')}"><div id="c_list">${calcList()}</div>`:'<p class="note">כדי להכניס את התוצאה כשורה בהצעה, פתח את המחשבון מתוך הצעה.</p>'}`};
+ const calcList=()=>{const q=(CALC.q||'').trim();const L=q?findPrices(q):cfg.prices.filter(p=>/מ"ר|מ״ר/.test(p.unit)).slice(0,0);return q?(L.length?L.slice(0,12).map(p=>`<button class="pick" data-cadd="${esc(p.id)}"><b>${esc(p.name)} <small style="color:var(--mute);font-weight:400">· ${esc(p.cat)}</small></b><span>${ils(p.price)} / ${esc(p.unit)}</span></button>`).join(''):'<p class="note">לא נמצא.</p>')+`<button class="btn ghost sm" style="margin-top:8px" data-cfree>+ הוספה כשורה חופשית</button>`:'<p class="note" style="margin:0">הקלד שם עבודה ובחר אותה, והכמות תיכנס להצעה.</p>'};
+ const qtyNow=()=>{const r=res(),k=CALC.pick,v=k==='walls'?r.wn:k==='tot'?r.tot:r.floor;return Math.round(v*(CALC.useWaste?r.wp:1)*100)/100};
+ sh.addEventListener('input',e=>{const d=e.target.dataset;if(d.c){CALC[d.c]=e.target.value;showResKeep()}else if(d.wi!==undefined){CALC.walls[+d.wi][d.wk]=e.target.value;showResKeep()}else if(d.oi!==undefined){CALC.ops[+d.oi][d.ok]=e.target.value;showResKeep()}else if(e.target.id==='c_s'){CALC.q=e.target.value;sh.querySelector('#c_list').innerHTML=calcList()}});
+ const showResKeep=()=>{const r=res(),el=sh.querySelector('#cres');if(!el)return;const s=sh.querySelector('#c_s'),had=s&&document.activeElement===s;showRes();if(had){const s2=sh.querySelector('#c_s');s2.focus()}};
+ sh.addEventListener('change',e=>{if(e.target.name==='cpick'){CALC.pick=e.target.value}if(e.target.id==='c_wp'){CALC.useWaste=e.target.checked}});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-close],[data-wadd],[data-wdel],[data-oadd],[data-odel],[data-cfill],[data-cadd],[data-cfree]');if(e.target===sh||t&&t.dataset.close!==undefined){closeSheet();return}if(!t)return;const d=t.dataset,y=sh.querySelector('.in').scrollTop;
+  if(d.wadd!==undefined)CALC.walls.push({l:'',h:''});if(d.wdel!==undefined)CALC.walls.splice(+d.wdel,1);
+  if(d.oadd){const[w,h]=d.oadd.split('x');CALC.ops.push({w,h,q:'1'})}if(d.odel!==undefined)CALC.ops.splice(+d.odel,1);
+  if(d.cfill!==undefined){const L=CALC.L,W=CALC.W;if(!n(L)||!n(W)){toast('קודם הכנס אורך ורוחב של הרצפה');return}CALC.walls=[{l:L,h:''},{l:W,h:''},{l:L,h:''},{l:W,h:''}]}
+  if(d.cadd||d.cfree!==undefined){const q=qtyNow();if(!q){toast('אין עדיין שטח לחישוב');return}const p=d.cadd&&cfg.prices.find(x=>x.id===d.cadd);const lbl={floor:'רצפה',walls:'קירות',tot:'רצפה וקירות'}[CALC.pick];
+   cur.items.push(p?{pid:p.id,name:p.name,unit:p.unit,qty:q,price:p.price,cat:p.cat}:{name:'עבודה ('+lbl+')',unit:'מ"ר',qty:q,price:0});toast('נוסף להצעה: '+q+' מ"ר');closeSheet();return}
+  draw();sh.querySelector('.in').scrollTop=y});
+ draw();document.body.appendChild(sh);pushNav({sheet:1})}
+
 /* signature */
 function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${esc(cur.no)}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
@@ -393,6 +425,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
   readEdit();toast('פרטי הלקוח מולאו')}catch(e){if(e&&e.name!=='InvalidStateError')toast('לא ניתן לפתוח את אנשי הקשר')}})();return}
  if(a==='pick')openPicker();
  if(a==='voice')openVoice();
+ if(a==='calc'){openCalc(view==='edit');return}
  if(a==='quotecat'){const c=cat;go('edit',newQuote());openPicker(c)}
  if(a==='free'){readEdit();cur.items.push({name:'',unit:"יח'",qty:1,price:0});render();const ins=document.querySelectorAll('#items .nm input');ins[ins.length-1]?.focus()}
  if(a==='save'){readEdit();if(!cur.client.name){toast('חסר שם לקוח');$('#c_name').focus();return}cur.items=cur.items.filter(i=>i.name||+i.price);await saveQuote(cur);toast('נשמר');go('doc')}
