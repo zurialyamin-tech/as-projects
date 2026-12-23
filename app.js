@@ -17,7 +17,7 @@ const DEF_TERMS=DEFAULT_CFG.terms;
 const DRILL='<svg class="drill" viewBox="0 0 120 130" aria-hidden="true"><rect x="0" y="23" width="38" height="8" rx="3" fill="#111"/><rect x="34" y="13" width="18" height="28" rx="6" fill="#111"/><rect x="44" y="11" width="12" height="32" rx="5" fill="#6f7474"/><path d="M58 6h50a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H98v6c-6 2-8 8-6 14l4 12c2 6 8 8 14 8v6H66v-8c8-2 10-8 8-14l-4-12c-2-6-6-8-12-8z" fill="#f2cb05" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M68 14h38v22" fill="none" stroke="#fff6b0" stroke-width="3" stroke-linecap="round"/><rect x="62" y="98" width="56" height="28" rx="6" fill="#111"/><rect x="62" y="98" width="56" height="7" fill="#f2cb05" stroke="#111" stroke-width="3"/></svg>';
 {const hd=document.getElementById('hdrill');if(hd)hd.remove();}
 const HERO='<div class="hero"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"></div>';
-const APP_VER='27';
+const APP_VER='28';
 const STATUS={draft:['טיוטה','draft'],sent:['נשלחה ללקוח','sent'],ok:['אושרה · הזמנת עבודה','ok'],work:['בביצוע','work'],done:['הושלמה · בארכיון','done'],cancel:['לא רלוונטית · בארכיון','cancel']};
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),quotes=[],db=null,dl=null,view='list',cur=null,cat=null,loaded=false;
@@ -97,7 +97,7 @@ function listView(){
  const inF=q=>(filt==='all'&&!['done','cancel'].includes(q.status))||(filt==='open'&&['draft','sent'].includes(q.status))||(filt==='acc'&&['ok','work'].includes(q.status))||(filt==='done'&&['done','cancel'].includes(q.status));
  const qs=quotes.filter(inF).sort((a,b)=>(b.updated||0)-(a.updated||0));
  if(!quotes.length)return HERO+`<h1>העבודות שלי</h1><div class="empty"><p style="font-size:18px;color:var(--ink);margin:0 0 6px"><b>עוד אין הצעות מחיר</b></p><p style="margin:0 0 16px">בונים הצעה מהמחירון, מחתימים את הלקוח, וממשיכים מכאן לביצוע ולתשלומים.</p><div class="row" style="justify-content:center"><button class="btn y" data-act="new">הצעה ראשונה</button><button class="btn ghost" data-act="sample">טען הצעה לדוגמה</button></div></div>`;
- return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><div class="row"><button class="btn ghost sm" data-act="calc">📐 מחשבון</button><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div></div>
+ return HERO+`<div class="row" style="justify-content:space-between"><h1 style="margin:0">העבודות שלי</h1><div class="row"><button class="btn ghost sm" data-act="calc">📐 מידות</button><button class="btn ghost sm" data-act="perg">🏡 פרגולה</button><button class="btn y sm" data-act="new">+ הצעה חדשה</button></div></div>
  <div class="chips eq4" style="margin:14px 0 10px">${Object.entries(F).map(([k,t])=>`<button class="chip ${filt===k?'on':''}" data-filt="${k}">${t}</button>`).join('')}</div>
  <div class="qlist">${qs.map(q=>{const c=calc(q),s=STATUS[q.status]||STATUS.draft;return`<button class="q" data-open="${esc(q.id)}"><b>${esc(q.client.name||'לקוח ללא שם')}</b><span class="amt">${ils(c.total)}</span><span class="meta">#${esc(q.no)} · ${esc(q.title||q.client.address||'')} · ${fdate(q.date)}</span><span class="st ${s[1]}">${s[0]}</span>${['ok','work','done'].includes(q.status)&&c.bal>0.5?`<span class="meta" style="grid-column:1/-1">נותר לגבייה ${ils(c.bal)}</span>`:''}</button>`}).join('')||'<p class="note">אין עבודות בסינון הזה.</p>'}</div>`}
 
@@ -113,7 +113,7 @@ function editView(){const q=cur;const isNew=!quotes.some(x=>x.id===q.id);
  <label><small>יחידה</small><input data-i="${i}" data-k="unit" value="${esc(it.unit)}"></label>
  <label><small>מחיר ליח'</small><input data-i="${i}" data-k="price" type="number" inputmode="decimal" step="any" value="${esc(it.price)}"></label>
  <div><span class="lt" id="lt${i}">${ils((+it.qty||0)*(+it.price||0))}</span><br><button class="x" data-del="${i}">הסר</button></div></div>`).join('')||'<p class="note">עדיין אין שורות. הוסף מהמחירון או שורה חופשית.</p>'}</div>
- <div class="btngrid g3" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="calc">📐 מחשבון מידות</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
+ <div class="btngrid g3" style="margin-top:10px"><button class="btn y" data-act="pick">+ מהמחירון</button><button class="btn pri" data-act="voice">🎤 הכתבה קולית</button><button class="btn ghost" data-act="calc">📐 מחשבון מידות</button><button class="btn ghost" data-act="perg">🏡 מחשבון פרגולה</button><button class="btn ghost" data-act="free">+ שורה חופשית</button></div>
  <h2>הנחה והערות</h2>
  <div class="grid2"><label class="f">הנחה בש"ח (לפני מע"מ)<input id="q_disc" type="number" inputmode="decimal" value="${esc(q.discount||'')}"></label></div>
  <label class="f">הערות ללקוח<textarea id="q_notes" rows="3" placeholder="למשל: החומרים על חשבון הלקוח">${esc(q.notes)}</textarea></label>
@@ -178,7 +178,7 @@ function settingsView(){const b=cfg.biz;
  <label class="ck"><input type="checkbox" data-pay="cash" ${(cfg.pay||{}).cash!==false?'checked':''}> אפשר גם במזומן</label>
  <h2>מע"מ</h2><div class="grid2"><label class="f">סוג עוסק<select id="s_ex"><option value="0" ${cfg.exempt?'':'selected'}>עוסק מורשה (מוסיפים מע"מ)</option><option value="1" ${cfg.exempt?'selected':''}>עוסק פטור (בלי מע"מ)</option></select></label><label class="f">שיעור מע"מ %<input id="s_vat" type="number" value="${esc(cfg.vatRate)}"></label></div>
  <h2>תנאים קבועים בהצעה</h2><label class="f"><textarea id="s_terms" rows="6">${esc(cfg.terms)}</textarea></label>
- <h2>נעילת האפליקציה</h2>${lockCfg()?`<p class="note">הנעילה פעילה${lockCfg().cred?" עם טביעת אצבע":""} וקוד. האפליקציה ננעלת בפתיחה ואחרי דקה ברקע.</p><button class="btn danger sm" data-act="lockoff">כיבוי הנעילה</button>`:`<p class="note">כניסה עם טביעת אצבע (או קוד גיבוי) בכל פתיחה של האפליקציה. קבע קוד של 4 עד 8 ספרות למקרה שטביעת האצבע לא עובדת.</p><div class="grid2"><label class="f">קוד כניסה<input id="lk_new" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="f">שוב את הקוד<input id="lk_new2" type="password" inputmode="numeric" autocomplete="new-password"></label></div><button class="btn y sm" data-act="lockon">הפעלת כניסה עם טביעת אצבע</button>`}
+ <h2>נעילת האפליקציה</h2>${lockCfg()?`<p class="note">הנעילה פעילה${lockCfg().cred?" עם זיהוי ביומטרי":""} וקוד. האפליקציה ננעלת בפתיחה ואחרי דקה ברקע.</p><button class="btn danger sm" data-act="lockoff">כיבוי הנעילה</button>`:`<p class="note">כניסה בזיהוי ביומטרי של הטלפון (זיהוי פנים או טביעת אצבע, לפי מה שמוגדר בטלפון) או בקוד גיבוי, בכל פתיחה של האפליקציה. קבע קוד של 4 עד 8 ספרות למקרה שהזיהוי לא עובד.</p><div class="grid2"><label class="f">קוד כניסה<input id="lk_new" type="password" inputmode="numeric" autocomplete="new-password"></label><label class="f">שוב את הקוד<input id="lk_new2" type="password" inputmode="numeric" autocomplete="new-password"></label></div><button class="btn y sm" data-act="lockon">הפעלת כניסה ביומטרית</button>`}
  <h2>שומר מסך</h2><p class="note">כשלא נוגעים באפליקציה, מוצגות תמונות מהגלריה במסך מלא. אם הנעילה פעילה, התמונות מוצגות גם במסך הנעילה.</p>
  <label class="ck" style="font-size:16px"><input type="checkbox" id="ss_on" ${ssCfg().on?'checked':''}> הפעלת שומר מסך</label>
  <div class="grid2"><label class="f">להפעיל אחרי<select id="ss_mins">${[1,2,5,10].map(m=>`<option value="${m}" ${ssCfg().mins==m?'selected':''}>${m===1?'דקה':m+' דקות'} בלי מגע</option>`).join('')}</select></label></div>
@@ -344,6 +344,39 @@ function openCalc(inQuote){if(inQuote)readEdit();if(!CALC)CALC={L:'',W:'',H:'2.6
   draw();sh.querySelector('.in').scrollTop=y});
  draw();document.body.appendChild(sh);pushNav({sheet:1})}
 
+
+/* pergola calculator */
+const PERG_DEF={frame:[{n:'עץ',p:520},{n:'מתכת',p:650},{n:'אלומיניום',p:850}],cov:[{n:'ללא חיפוי',p:0},{n:'סנטף',p:120},{n:'סנטף עם במבוק',p:170},{n:'סנטף BH',p:180},{n:'פנל מבודד',p:280},{n:'רעפים',p:350}],ext:[{n:'מרזב',u:'מ"א',p:300,len:1},{n:'פירוק ופינוי פרגולה קיימת',u:'מ"ר',p:100,area:1},{n:'צביעה / לכה',u:'מ"ר',p:70,area:1},{n:'נקודת תאורה',u:'יח\'',p:250}]};
+let PG=null;
+function openPerg(inQuote){if(inQuote)readEdit();if(!cfg.perg){cfg.perg=JSON.parse(JSON.stringify(PERG_DEF));saveCfg()}const P=cfg.perg;
+ if(!PG)PG={L:'',W:'',f:0,c:1,ex:{},q:{}};
+ const sh=document.createElement('div');sh.className='sheet';const n=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>0?x:0};const f2=x=>(Math.round(x*100)/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+ const calc=()=>{const A=n(PG.L)*n(PG.W),fr=P.frame[PG.f]||P.frame[0],cv=P.cov[PG.c]||P.cov[0];const rows=[];
+  if(A&&fr)rows.push({name:'פרגולת '+fr.n+' '+f2(n(PG.L))+'×'+f2(n(PG.W))+' מ\'',unit:'מ"ר',qty:Math.round(A*100)/100,price:n(fr.p)});
+  if(A&&cv&&n(cv.p))rows.push({name:'חיפוי '+cv.n+' לפרגולה',unit:'מ"ר',qty:Math.round(A*100)/100,price:n(cv.p)});
+  P.ext.forEach((e,i)=>{if(!PG.ex[i])return;const def=e.len?Math.max(n(PG.L),n(PG.W)):e.area?A:1;const q=n(PG.q[i])||def;if(q)rows.push({name:e.n+(e.n.includes('פרגולה')?'':' לפרגולה'),unit:e.u,qty:Math.round(q*100)/100,price:n(e.p)})});
+  return{A,rows,tot:rows.reduce((a,r)=>a+r.qty*r.price,0)}};
+ const opt=(kind,list,sel)=>list.map((o,i)=>`<label class="prow"><input type="radio" name="pg_${kind}" value="${i}" ${sel===i?'checked':''}><span>${esc(o.n)}</span><span class="pp"><input data-pp="${kind}" data-i="${i}" inputmode="decimal" value="${esc(o.p)}"> ₪/מ"ר</span>${kind==='cov'&&i>=PERG_DEF.cov.length?`<button class="x" data-pdel="${i}" aria-label="הסר">✕</button>`:''}</label>`).join('');
+ const draw=()=>{sh.innerHTML=`<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">🏡 מחשבון פרגולה</h2><button class="btn sm pri" data-close>סגירה</button></div>
+ <div class="cbox"><h3>מידות</h3><div class="grid3" style="grid-template-columns:1fr 1fr"><label class="f">אורך (מ')<input data-g="L" inputmode="decimal" value="${esc(PG.L)}"></label><label class="f">רוחב (מ')<input data-g="W" inputmode="decimal" value="${esc(PG.W)}"></label></div><div class="note" id="pg_a" style="margin:0"></div></div>
+ <div class="cbox"><h3>סוג המבנה</h3>${opt('frame',P.frame,PG.f)}</div>
+ <div class="cbox"><h3>חיפוי</h3>${opt('cov',P.cov,PG.c)}
+  <div class="wrow" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;margin-top:8px"><label class="f">חיפוי אחר<input id="pg_nn" placeholder="למשל: פוליקרבונט"></label><label class="f">₪/מ"ר<input id="pg_np" inputmode="decimal"></label><button class="btn ghost sm" data-padd style="margin-bottom:6px">+ הוסף</button></div></div>
+ <div class="cbox"><h3>תוספות</h3>${P.ext.map((e,i)=>`<div class="erow"><label class="ck"><input type="checkbox" data-ex="${i}" ${PG.ex[i]?'checked':''}> ${esc(e.n)}</label><span class="pp"><input data-pe="${i}" inputmode="decimal" value="${esc(e.p)}"> ₪/${esc(e.u)}</span>${PG.ex[i]?`<label class="f eq">כמות (${esc(e.u)})<input data-pq="${i}" inputmode="decimal" placeholder="אוטומטי" value="${esc(PG.q[i]||'')}"></label>`:''}</div>`).join('')}</div>
+ <div class="cres" id="pg_r"></div></div>`;showR()};
+ const showR=()=>{const r=calc(),el=sh.querySelector('#pg_r'),a=sh.querySelector('#pg_a');if(a)a.textContent=r.A?'שטח הפרגולה: '+f2(r.A)+' מ"ר':'';if(!el)return;
+  el.innerHTML=r.rows.length?`<h3 style="margin:0 0 6px">פירוט</h3>${r.rows.map(x=>`<div class="crow" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.name)}<br><small style="color:var(--mute)">${f2(x.qty)} ${esc(x.unit)} × ${ils(x.price)}</small></span><b style="font-size:16px">${ils(x.qty*x.price)}</b></div>`).join('')}<div class="crow" style="grid-template-columns:minmax(0,1fr) auto;border:0"><span><b style="font-size:16px">סה"כ (לפני מע"מ)</b></span><b>${ils(r.tot)}</b></div>
+  ${inQuote?'<button class="btn y" style="width:100%;margin-top:8px" data-pgo>+ הוספה להצעה</button>':'<p class="note" style="margin:6px 0 0">כדי להכניס לשורות בהצעה, פתח את המחשבון מתוך הצעה.</p>'}`:'<p class="note" style="margin:0">הכנס אורך ורוחב כדי לראות מחיר.</p>'};
+ const save=()=>saveCfg();
+ sh.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.g){PG[d.g]=t.value;showR()}else if(d.pp){P[d.pp][+d.i].p=t.value;save();showR()}else if(d.pe!==undefined){P.ext[+d.pe].p=t.value;save();showR()}else if(d.pq!==undefined){PG.q[+d.pq]=t.value;showR()}});
+ sh.addEventListener('change',e=>{const t=e.target;if(t.name==='pg_frame'){PG.f=+t.value;showR()}if(t.name==='pg_cov'){PG.c=+t.value;showR()}if(t.dataset.ex!==undefined){PG.ex[+t.dataset.ex]=t.checked;const y=sh.querySelector('.in').scrollTop;draw();sh.querySelector('.in').scrollTop=y}});
+ sh.addEventListener('click',e=>{const t=e.target.closest('[data-close],[data-padd],[data-pdel],[data-pgo]');if(e.target===sh||t&&t.dataset.close!==undefined){closeSheet();return}if(!t)return;const y=sh.querySelector('.in').scrollTop;
+  if(t.dataset.padd!==undefined){const nm=sh.querySelector('#pg_nn').value.trim(),pr=sh.querySelector('#pg_np').value;if(!nm){toast('כתוב שם לחיפוי');return}P.cov.push({n:nm,p:n(pr)});PG.c=P.cov.length-1;save();toast('נוסף חיפוי: '+nm)}
+  if(t.dataset.pdel!==undefined){const i=+t.dataset.pdel;e.preventDefault();P.cov.splice(i,1);if(PG.c>=P.cov.length||PG.c===i)PG.c=1;save()}
+  if(t.dataset.pgo!==undefined){const r=calc();if(!r.rows.length)return;const cat=['עץ'].includes((P.frame[PG.f]||{}).n)?'נגרות':'מסגרות';r.rows.forEach(x=>cur.items.push({name:x.name,unit:x.unit,qty:x.qty,price:x.price,cat}));toast('נוספו '+r.rows.length+' שורות להצעה');closeSheet();return}
+  draw();sh.querySelector('.in').scrollTop=y});
+ draw();document.body.appendChild(sh);pushNav({sheet:1})}
+
 /* signature */
 function openSign(){const sh=document.createElement('div');sh.className='sheet';const c=calc(cur);
  sh.innerHTML=`<div class="in"><h2 style="margin-top:0">אישור הצעה מס' ${esc(cur.no)}</h2><p style="margin:0 0 10px">אני מאשר/ת את הצעת המחיר על סך <b>${ils2(c.total)}</b> ואת התנאים המפורטים בה.</p>
@@ -426,6 +459,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='pick')openPicker();
  if(a==='voice')openVoice();
  if(a==='calc'){openCalc(view==='edit');return}
+ if(a==='perg'){openPerg(view==='edit');return}
  if(a==='quotecat'){const c=cat;go('edit',newQuote());openPicker(c)}
  if(a==='free'){readEdit();cur.items.push({name:'',unit:"יח'",qty:1,price:0});render();const ins=document.querySelectorAll('#items .nm input');ins[ins.length-1]?.focus()}
  if(a==='save'){readEdit();if(!cur.client.name){toast('חסר שם לקוח');$('#c_name').focus();return}cur.items=cur.items.filter(i=>i.name||+i.price);await saveQuote(cur);toast('נשמר');go('doc')}
@@ -446,7 +480,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-gcat
  if(a==='sspick'){openSSPicker();return}
  if(a==='sstest'){if(!media.some(m=>m.type==='image')){toast('אין עדיין תמונות בגלריה');return}showScreensaver();return}
  if(a==='lockon'){enableLock();return}
- if(a==='lockoff'){const L=lockCfg();const off=()=>{LS.set('as_lock',null);try{localStorage.removeItem('as_lock')}catch(e){}render();toast('הנעילה כובתה')};if(L&&L.cred){bioCheck(L.cred).then(off).catch(()=>toast('צריך לאשר עם טביעת אצבע כדי לכבות'))}else off();return}
+ if(a==='lockoff'){const L=lockCfg();const off=()=>{LS.set('as_lock',null);try{localStorage.removeItem('as_lock')}catch(e){}render();toast('הנעילה כובתה')};if(L&&L.cred){bioCheck(L.cred).then(off).catch(()=>toast('צריך לאשר בזיהוי ביומטרי כדי לכבות'))}else off();return}
  if(a==='pedit'){pedit=true;render();return}
  if(a==='peditdone'){pedit=false;render();return}
  if(a==='selclear'){sel.clear();render();return}
@@ -489,16 +523,16 @@ async function bioCheck(id){await navigator.credentials.get({publicKey:{challeng
 const lockCfg=()=>LS.get('as_lock',null);
 let locked=false,hiddenAt=0;
 function showLock(auto){const L=lockCfg();if(!L||locked)return;locked=true;const o=document.createElement('div');o.id='lockscr';
- o.innerHTML=`<div class="lk"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><h2>כניסה לאפליקציה</h2>${L.cred?'<button class="btn y" id="lk_bio" style="width:100%;min-height:52px;font-size:18px">☝ כניסה עם טביעת אצבע</button><p class="note" style="color:#bbb;margin:14px 0 6px">או עם קוד:</p>':''}<form id="lk_f" class="row" style="flex-wrap:nowrap"><input id="lk_pin" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד כניסה" style="text-align:center;font-size:20px;letter-spacing:6px"><button class="btn ghost" style="color:#fff;border-color:#666">כניסה</button></form><p id="lk_err" style="color:#ff8a8a;min-height:22px;margin:8px 0 0"></p></div>`;
+ o.innerHTML=`<div class="lk"><img src="brand/logo_full_web.jpg" alt="א.ש. פרוייקטים וגמר"><h2>כניסה לאפליקציה</h2>${L.cred?'<button class="btn y" id="lk_bio" style="width:100%;min-height:52px;font-size:18px">🔒 כניסה ביומטרית (פנים / טביעת אצבע)</button><p class="note" style="color:#bbb;margin:14px 0 6px">או עם קוד:</p>':''}<form id="lk_f" class="row" style="flex-wrap:nowrap"><input id="lk_pin" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד כניסה" style="text-align:center;font-size:20px;letter-spacing:6px"><button class="btn ghost" style="color:#fff;border-color:#666">כניסה</button></form><p id="lk_err" style="color:#ff8a8a;min-height:22px;margin:8px 0 0"></p></div>`;
  document.body.appendChild(o);document.body.style.overflow='hidden';let stopSS=null;if(ssCfg().on&&media.some(m=>m.type==='image')){const bx=document.createElement('div');bx.className='ssbox';o.prepend(bx);o.classList.add('withss');stopSS=startSlides(bx)}
  const ok=()=>{stopSS&&stopSS();o.remove();locked=false;document.body.style.overflow='';lastAct=Date.now()};
- const tryBio=async()=>{try{await bioCheck(L.cred);ok()}catch(e){$('#lk_err').textContent='טביעת האצבע לא אושרה. נסה שוב או הכנס קוד.'}};
+ const tryBio=async()=>{try{await bioCheck(L.cred);ok()}catch(e){$('#lk_err').textContent='הזיהוי לא אושר. נסה שוב או הכנס קוד.'}};
  if(L.cred){$('#lk_bio').onclick=tryBio;if(auto)setTimeout(tryBio,300)}
  $('#lk_f').onsubmit=async e=>{e.preventDefault();if(await sha($('#lk_pin').value)===L.pin)ok();else{$('#lk_err').textContent='קוד שגוי';$('#lk_pin').value=''}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(lockCfg()&&hiddenAt&&Date.now()-hiddenAt>60000)showLock(true)});
 async function enableLock(){const a=$('#lk_new').value.trim(),b=$('#lk_new2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('הקוד צריך להיות 4 עד 8 ספרות');return}if(a!==b){toast('הקודים לא זהים');return}
- let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('טביעת האצבע לא נרשמה. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה טביעת אצבע. הנעילה תעבוד עם קוד');
- LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם טביעת אצבע':'הנעילה הופעלה עם קוד')}
+ let cred=null;if(await bioAvailable()){try{cred=await bioRegister()}catch(e){toast('הזיהוי הביומטרי לא נרשם. הנעילה תעבוד עם קוד בלבד')}}else toast('אין במכשיר הזה זיהוי ביומטרי שהדפדפן יכול להשתמש בו. הנעילה תעבוד עם קוד');
+ LS.set('as_lock',{cred,pin:await sha(a)});render();toast(cred?'הנעילה הופעלה עם זיהוי ביומטרי':'הנעילה הופעלה עם קוד')}
 
 /* private gate: a device with no business data can only enter by restoring the owner's backup */
 function hasOwnerData(){try{const c=localStorage.getItem('as_cfg'),q=JSON.parse(localStorage.getItem('as_quotes')||'[]');return !!c||(Array.isArray(q)&&q.length>0)||!!localStorage.getItem('as_owner')}catch(e){return true}}

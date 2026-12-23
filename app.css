@@ -213,3 +213,13 @@ nav.tabs button span{white-space:nowrap;font-size:13px}
 .crow b{font:800 20px Rubik,sans-serif;white-space:nowrap}
 .crow small{grid-column:1/-1;color:var(--mute);font-size:13px}
 .crow:has(input[hidden]){grid-template-columns:minmax(0,1fr) auto}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.prow:last-child{border-bottom:0}
+.prow>input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--y)}
+.prow>span:first-of-type{font-weight:700}
+.pp{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute);white-space:nowrap}
+.pp input{width:76px;padding:6px 8px;font-size:16px;text-align:center}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.erow:last-child{border-bottom:0}
+.erow .ck{margin:0}
+.erow .eq{grid-column:1/-1;max-width:200px;margin:0}
